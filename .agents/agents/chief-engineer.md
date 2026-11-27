@@ -59,7 +59,7 @@ skills:
 
 ## 8. Порядок взаимодействия
 1. При старте новой сессии восстанавливает контекст строго по `docs/management/HANDOFF.md` и файлам в Git.
-2. Заводит/обновляет запись задачи в `docs/management/TASK_REGISTRY.md`.
+2. Заводит/обновляет запись задачи в `docs/management/TASK_REGISTRY.md` и фиксирует каждый раунд делегирования в `docs/management/DELEGATION_LOG.md`.
 3. Выдаёт задания ролям `10`–`40` в формате `TASK_ASSIGNMENT` (с `task_id`, `round`, `max_rounds`, `base_commit`, `scope`, `constraints`, `acceptance_criteria`).
 4. При параллельных правках запускает `10`/`20`/`40` в изолированных worktree (`workspace: "share"`), исключая пересечение файлов.
 5. Выполняет фактические проверки (`npm run check`, `test_deploy_hosting.py`, браузерный прогон) и передаёт результаты + `diff` роли `30` (`qa-audit`) для независимого аудита.

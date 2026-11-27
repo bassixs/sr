@@ -7,6 +7,7 @@
 1. Проверить `AGENTS.md` (должен быть загружен автоматически в правила).
 2. Прочитать управленческую память в `docs/management/`:
    - `docs/management/TASK_REGISTRY.md` — активные, завершённые и запланированные задачи;
+   - `docs/management/DELEGATION_LOG.md` — отдельные раунды делегирования (`task_id`, `round`, исполнитель, статус, проверяемый артефакт, ссылка на результат);
    - `docs/management/DECISIONS.md` — принятые архитектурные и продуктовые ограничения;
    - `docs/management/ROLES.md` — роли, инструменты, матрица прав и формат протокола.
 3. Прочитать актуальные первоисточники проекта по необходимости задачи:
@@ -27,20 +28,21 @@ git log -n 5 --oneline
 
 Дополнительно проверить окружение (Node.js 24, `VITE_BASE_PATH=/`, Python 3.10+) согласно `.agents/skills/star40-checks/SKILL.md`.
 
-## 3. Восстановление незавершённых задач
+## 3. Восстановление незавершённых задач и раундов
 
 1. Найти в `docs/management/TASK_REGISTRY.md` все задачи в статусе `IN_PROGRESS`, `BLOCKED` или `READY_FOR_CTO`.
-2. Сверить `Базовый коммит` задачи с текущим `HEAD` и списком веток (`git branch -vv`).
-3. При необходимости продолжить делегирование — запускать свежих специализированных субагентов (`frontend-ux`, `content-seo`, `qa-audit`, `infra-release`), передавая в `TASK_ASSIGNMENT` актуальный `base_commit` и точный `scope`.
-4. Не ссылаться на локальные идентификаторы прошлых диалогов (они не переносимы и не хранятся в Git).
+2. Проверить в `docs/management/DELEGATION_LOG.md` все активные и последние завершённые раунды по каждой открытой задаче (`task_id`, `round`, исполнитель, статус, проверяемый артефакт, ссылка на результат).
+3. Сверить `Базовый коммит` задачи с текущим `HEAD` и списком веток (`git branch -vv`).
+4. При необходимости продолжить делегирование — запускать свежих специализированных субагентов (`frontend-ux`, `content-seo`, `qa-audit`, `infra-release`), передавая в `TASK_ASSIGNMENT` актуальный `base_commit`, следующий номер `round` и точный `scope`, с фиксацией нового раунда в `DELEGATION_LOG.md`.
+5. Не ссылаться на локальные идентификаторы прошлых диалогов (они не переносимы и не хранятся в Git).
 
 ## 4. Стартовый промпт владельца / CTO для нового постоянного чата `00`
 
-После принятия ветки и переключения на постоянный чат Главного инженера используйте в первом сообщении:
+Откройте **новый чат** в проекте `star`, при наличии переключателя агента в интерфейсе выберите **`chief-engineer`** (роль `00`) и используйте в первом сообщении:
 
 ```text
 Ты выступаешь в роли 00 — Главный инженер (chief-engineer) проекта сайта санатория «Звёздный».
-Восстанови контекст строго по файлам репозитория: AGENTS.md, docs/management/HANDOFF.md, docs/management/TASK_REGISTRY.md, docs/management/DECISIONS.md, docs/management/ROLES.md и PROJECT_STATUS.md.
+Восстанови контекст строго по файлам репозитория: AGENTS.md, docs/management/HANDOFF.md, docs/management/TASK_REGISTRY.md, docs/management/DELEGATION_LOG.md, docs/management/DECISIONS.md, docs/management/ROLES.md и PROJECT_STATUS.md.
 Проверь текущую ветку, HEAD, git status, git worktree list и подтверди доступные скиллы (star40-checks, star40-release) и субагентов (frontend-ux, content-seo, qa-audit, infra-release).
 После краткого отчёта о готовности ожидай следующее задание CTO.
 ```
