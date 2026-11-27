@@ -13,6 +13,7 @@
   - `MEDIA_DOCUMENT_AUDIT.md` — результаты аудита галереи и официальных PDF/XML;
   - `ЗАПРОС_ДАННЫХ_У_ЗАКАЗЧИКА.md` — единый список открытых вопросов санаторию.
 - **Управленческая память:** `docs/management/` (`TASK_REGISTRY.md`, `DELEGATION_LOG.md`, `DECISIONS.md`, `ROLES.md`, `HANDOFF.md`).
+- **Библиотека проектных скиллов:** 10 профильных скиллов `star40-*` в `.agents/skills/` (`orchestration`, `checks`, `release`, `design`, `ux`, `accessibility`, `content`, `seo`, `compliance`, `media`), распределённых по матрице компетенций в `docs/management/ROLES.md`.
 
 ## 2. Иерархия полномочий
 

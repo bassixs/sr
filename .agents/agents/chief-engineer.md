@@ -16,6 +16,7 @@ tools:
   - manage_subagents
   - send_message
 skills:
+  - skills/star40-orchestration
   - skills/star40-checks
   - skills/star40-release
 ---
@@ -54,6 +55,7 @@ skills:
 - Вывод или сохранение в Git секретов, паролей, токенов, локальных session ID и машинозависимых путей.
 
 ## 7. Обязательные скиллы
+- `star40-orchestration` (`.agents/skills/star40-orchestration/SKILL.md`) — классификация задач, выбор процесса, координация команды, работа с worktree, аудит и отчётность CTO;
 - `star40-checks` (`.agents/skills/star40-checks/SKILL.md`) — порядок проверки окружения, сборки, структуры и тестов публикации;
 - `star40-release` (`.agents/skills/star40-release/SKILL.md`) — регламент безопасной публикации и отката.
 

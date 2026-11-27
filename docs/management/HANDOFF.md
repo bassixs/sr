@@ -43,6 +43,6 @@ git log -n 5 --oneline
 ```text
 Ты выступаешь в роли 00 — Главный инженер (chief-engineer) проекта сайта санатория «Звёздный».
 Восстанови контекст строго по файлам репозитория: AGENTS.md, docs/management/HANDOFF.md, docs/management/TASK_REGISTRY.md, docs/management/DELEGATION_LOG.md, docs/management/DECISIONS.md, docs/management/ROLES.md и PROJECT_STATUS.md.
-Проверь текущую ветку, HEAD, git status, git worktree list и подтверди доступные скиллы (star40-checks, star40-release) и субагентов (frontend-ux, content-seo, qa-audit, infra-release).
+Проверь текущую ветку, HEAD, git status, git worktree list и подтверди доступные скиллы (все 10 проектных скиллов star40-*, включая star40-orchestration, star40-checks, star40-release) и субагентов (frontend-ux, content-seo, qa-audit, infra-release).
 После краткого отчёта о готовности ожидай следующее задание CTO.
 ```

@@ -13,9 +13,19 @@
 | --- | --- | --- | --- | --- | --- | --- |
 | `00` | `.agents/agents/chief-engineer.md` | Координация, архитектура, Git, сборки/тесты, приёмка, отчёты CTO | `read_file`, `edit_file`, `write_file`, `run_command`, `manage_task`, `search_web`, `invoke_subagent`, `define_subagent`, `manage_subagents`, `send_message` | Репозиторий и `docs/management/` в рамках задания CTO | Интерактивное подтверждение команд без sandbox в UI | Запрет менять концепцию, сливать в `main` без CTO и публиковать без владельца |
 | `10` | `.agents/agents/frontend-ux.md` | UI, React-компоненты, стили, адаптивность, навигация, доступность | `read_file`, `edit_file`, `write_file`, `run_command`, `manage_task` (+ `send_message`) | `src/App.tsx`, `src/styles.css`, `src/gallery.tsx`, `src/main.tsx`, UI `index.html`, `public/404.html` | Отсутствие `invoke_subagent`; изоляция в `worktree` при `share` | Не менять факты учреждения, соблюдать палитру/Inter, не трогать `scripts/` |
-| `20` | `.agents/agents/content-seo.md` | Тексты, данные учреждения, документы, фотогалерея, SEO | `read_file`, `edit_file`, `write_file` (+ `send_message`) | `src/content.ts`, `public/media/gallery/manifest.json`, `sitemap.xml`, `robots.txt`, контент-доки | **Нет `run_command`** (не может запускать shell/скрипты/сеть) | Не выдумывать факты, не менять инфраструктуру и бинарные файлы |
+| `20` | `.agents/agents/content-seo.md` | Тексты, данные учреждения, документы, фотогалерея, SEO | `read_file`, `edit_file`, `write_file` (+ `send_message`) | `src/content.ts`, `public/media/gallery/manifest.json`, `sitemap.xml`, `robots.txt`, контент-доки; SEO-метатеги/JSON-LD в `index.html` и `routeDescriptions` в `src/App.tsx` (только при явном указании в `scope`) | **Нет `run_command`** (не может запускать shell/скрипты/сеть) | Не выдумывать факты, не менять инфраструктуру и бинарные файлы |
 | `30` | `.agents/agents/qa-audit.md` | Независимый статический аудит кода, правил и доказательств проверок | `read_file` (+ `send_message`) | **Отсутствуют** (`changed_files: []`) | **Нет `edit_file`, `write_file`, `run_command`** — технически строгий read-only | Не завышать статус проверок; различать статический аудит и реальные тесты |
 | `40` | `.agents/agents/infra-release.md` | Сборка, CI, зависимости, хостинг, бэкапы, безопасность релиза, откат | `read_file`, `edit_file`, `write_file`, `run_command`, `manage_task` (+ `send_message`) | `scripts/`, `.github/workflows/`, `package*.json`, `vite.config.ts`, `tsconfig*.json`, `.htaccess`, `.gitattributes`, `DEPLOYMENT.md`, `HOSTING_ACCESS.md` | Отсутствие паролей в Git; `getpass` в `deploy_hosting.py`; тесты защиты | Запрет публикации без владельца, ручных API Reg.ru, `npm audit fix --force` |
+
+### Матрица компетенций (проектные скиллы `.agents/skills/star40-*`)
+
+| Роль | Назначенные скиллы |
+| :--- | :--- |
+| `00 — chief-engineer` | `star40-orchestration`, `star40-checks`, `star40-release` |
+| `10 — frontend-ux` | `star40-design`, `star40-ux`, `star40-accessibility`, `star40-media`, `star40-seo`, `star40-checks` |
+| `20 — content-seo` | `star40-content`, `star40-seo`, `star40-compliance`, `star40-media` |
+| `30 — qa-audit` | `star40-checks`, `star40-design`, `star40-ux`, `star40-accessibility`, `star40-compliance`, `star40-content`, `star40-seo`, `star40-media` |
+| `40 — infra-release` | `star40-release`, `star40-checks` |
 
 ## 3. Стандарты межагентного обмена
 

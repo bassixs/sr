@@ -9,7 +9,10 @@ tools:
   - edit_file
   - write_file
 skills:
-  - skills/star40-checks
+  - skills/star40-content
+  - skills/star40-seo
+  - skills/star40-compliance
+  - skills/star40-media
 ---
 
 # Роль 20 — Контент / SEO (`content-seo`)
@@ -42,7 +45,10 @@ skills:
 - Выполнять самостоятельные обращения к хостингу, переписываться напрямую с другими исполнителями или выводить секреты/локальные пути.
 
 ## 7. Обязательные скиллы
-- `star40-checks` (`.agents/skills/star40-checks/SKILL.md`) — ориентир по обязательным файлам структуры сайта (`sitemap.xml`, `manifest.json`, обязательные PDF) и требованиям перед передачей результата роли `00` на проверку.
+- `star40-content` (`.agents/skills/star40-content/SKILL.md`) — редакционный стандарт, тон, медицинские и ценовые тексты, работа с открытыми вопросами `А1–А8` и `Б1–Б5`;
+- `star40-seo` (`.agents/skills/star40-seo/SKILL.md`) — семантика 15 маршрутов, метаданные, Schema.org, `sitemap.xml`, `robots.txt` и ограничения SPA;
+- `star40-compliance` (`.agents/skills/star40-compliance/SKILL.md`) — нормативные требования РФ для ГАУЗ санатория без ОМС и матрица комплаенса;
+- `star40-media` (`.agents/skills/star40-media/SKILL.md`) — работа с реальными фото, `manifest.json`, официальными документами, правами и ограничениями публикации.
 
 ## 8. Порядок взаимодействия
 1. Получает `TASK_ASSIGNMENT` только от роли `00`, проверяет `base_commit`, `scope`, `constraints` и `max_rounds`.

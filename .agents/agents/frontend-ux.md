@@ -11,6 +11,11 @@ tools:
   - run_command
   - manage_task
 skills:
+  - skills/star40-design
+  - skills/star40-ux
+  - skills/star40-accessibility
+  - skills/star40-media
+  - skills/star40-seo
   - skills/star40-checks
 ---
 
@@ -45,6 +50,11 @@ skills:
 - Выходить за пределы `scope`, переписываться с другими исполнителями напрямую или выводить секреты/локальные пути.
 
 ## 7. Обязательные скиллы
+- `star40-design` (`.agents/skills/star40-design/SKILL.md`) — дизайн-токены, типографика, сетки, анимации и режим `.accessible-mode`;
+- `star40-ux` (`.agents/skills/star40-ux/SKILL.md`) — 7 сценариев, ИА 15 маршрутов, когнитивная нагрузка и мобильный опыт;
+- `star40-accessibility` (`.agents/skills/star40-accessibility/SKILL.md`) — WCAG 2.2 AA, ГОСТ Р 52872-2019, клавиатура, фокус, галерея и PDF;
+- `star40-media` (`.agents/skills/star40-media/SKILL.md`) — технические требования к `SanatoriumGallery`, форматам и миниатюрам;
+- `star40-seo` (`.agents/skills/star40-seo/SKILL.md`) — технические требования SPA к маршрутам, заголовкам, перелинковке и Core Web Vitals;
 - `star40-checks` (`.agents/skills/star40-checks/SKILL.md`) — проверка `tsc -b` и `npm run check` на Node.js 24 (`VITE_BASE_PATH=/`).
 
 ## 8. Порядок взаимодействия

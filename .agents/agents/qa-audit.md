@@ -8,6 +8,13 @@ tools:
   - read_file
 skills:
   - skills/star40-checks
+  - skills/star40-design
+  - skills/star40-ux
+  - skills/star40-accessibility
+  - skills/star40-compliance
+  - skills/star40-content
+  - skills/star40-seo
+  - skills/star40-media
 ---
 
 # Роль 30 — QA / Аудит (`qa-audit`)
@@ -39,7 +46,8 @@ skills:
 - Прямая переписка с ролями `10`, `20`, `40` в обход `00`, зацикливание диалога, вывод секретов или локальных идентификаторов.
 
 ## 7. Обязательные скиллы
-- `star40-checks` (`.agents/skills/star40-checks/SKILL.md`) — эталонный перечень обязательных проверок для сверки полноты доказательств и статического контроля.
+- `star40-checks` (`.agents/skills/star40-checks/SKILL.md`) — эталонный перечень обязательных проверок для сверки полноты доказательств и статического контроля;
+- `star40-design`, `star40-ux`, `star40-accessibility`, `star40-compliance`, `star40-content`, `star40-seo`, `star40-media` (`.agents/skills/star40-*/SKILL.md`) — профильные критерии качества для независимого статического аудита соответствующих изменений.
 
 ## 8. Порядок взаимодействия
 1. Принимает `TASK_ASSIGNMENT` от роли `00`, проверяет `base_commit`, перечень проверяемых файлов/диффа и предоставленные доказательства прогонов (если есть).

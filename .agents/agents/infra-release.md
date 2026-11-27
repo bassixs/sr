@@ -11,8 +11,8 @@ tools:
   - run_command
   - manage_task
 skills:
-  - skills/star40-checks
   - skills/star40-release
+  - skills/star40-checks
 ---
 
 # Роль 40 — Инфраструктура (`infra-release`)
@@ -46,8 +46,8 @@ skills:
 - Использовать Turbo как механизм разграничения прав, выполнять `git reset --hard`, `git clean -fd`, `git push --force`.
 
 ## 7. Обязательные скиллы
-- `star40-checks` (`.agents/skills/star40-checks/SKILL.md`);
-- `star40-release` (`.agents/skills/star40-release/SKILL.md`).
+- `star40-release` (`.agents/skills/star40-release/SKILL.md`);
+- `star40-checks` (`.agents/skills/star40-checks/SKILL.md`).
 
 ## 8. Порядок взаимодействия
 1. Принимает `TASK_ASSIGNMENT` только от роли `00`, проверяет `base_commit`, `scope`, `constraints` и `max_rounds`.
