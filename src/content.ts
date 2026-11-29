@@ -60,6 +60,8 @@ export type ChecklistGroup = {
   items: string[];
 };
 
+export const currentPricelistYear = '2026'; // единая точка смены года для текстовых упоминаний
+
 export const routes: RouteItem[] = [
   { label: 'Главная', path: '/', group: 'main' },
   { label: 'О санатории', path: '/about', group: 'main' },
@@ -513,7 +515,7 @@ export const treatmentProgramDetails: DetailGroup[] = [
       { label: 'Питание', value: 'пятиразовое диетическое питание' },
       { label: 'Процедуры', value: 'бассейн, аромафитотерапия, фитобочка, циркулярный душ и кислородный коктейль' },
       { label: 'Дополнительно', value: 'минеральная вода, фиточай, мероприятия и парковка на территории' },
-      { label: 'Стоимость', value: 'актуальные цены приведены в прейскуранте 2026 года' },
+      { label: 'Стоимость', value: `актуальные цены приведены в прейскуранте ${currentPricelistYear} года` },
     ],
   },
   {
@@ -756,7 +758,7 @@ export const procedureSafetyGroups: ChecklistGroup[] = [
     text: 'Перед оплатой уточните, какие процедуры входят в путевку, а какие оформляются как дополнительные услуги.',
     items: [
       'часть процедур может входить в путевку, а часть оплачиваться отдельно',
-      'актуальные цены указаны в действующем прейскуранте 2026',
+      `актуальные цены указаны в действующем прейскуранте ${currentPricelistYear}`,
       'оплата процедуры не отменяет врачебное назначение и противопоказания',
       'при расхождении сайта и официального PDF действует утвержденный документ',
     ],
@@ -1105,72 +1107,6 @@ export const procedureRules = [
   'Повторный курс физиолечения обычно возможен спустя 6 месяцев, если врач не назначил иначе.',
 ];
 
-export const officialDocuments: OfficialDocument[] = [
-  {
-    title: 'Лицензия на медицинскую деятельность',
-    text: 'Л041-01158-40/00355687 от 13.08.2020, статус действует. Лицензирующий орган - Министерство здравоохранения Калужской области.',
-    source: 'ЛИЦЕНЗИЯ/Выписка/Выписка_из_реестра_.pdf',
-    href: '/docs/license/vypiska-iz-reestra-licenziy.pdf',
-    fileType: 'PDF',
-  },
-  {
-    title: 'XML лицензии',
-    text: 'Машиночитаемая выписка из реестра позволяет проверить сведения и реквизиты лицензии.',
-    source: 'ЛИЦЕНЗИЯ/Лицензия/Л041-01158-40_00355687.xml',
-    href: '/docs/license/license-l041-01158-40-00355687.xml',
-    fileType: 'XML',
-  },
-  {
-    title: 'Уведомление по лицензии',
-    text: 'Документ из комплекта лицензии. Публикуется рядом с выпиской и XML, чтобы пакет был полным.',
-    source: 'ЛИЦЕНЗИЯ/Уведомление/Уведомление.pdf',
-    href: '/docs/license/uvedomlenie.pdf',
-    fileType: 'PDF',
-  },
-  {
-    title: 'Выписка из ЕГРЮЛ',
-    text: 'Содержит сведения о ГАУЗ Калужской области "Калужский санаторий "Звездный", ОГРН 1024001182138, ИНН 4027055653.',
-    source: 'Выписка из ЕГРЮЛ.pdf',
-    href: '/docs/egrul-vypiska.pdf',
-    fileType: 'PDF',
-  },
-  {
-    title: 'Устав учреждения',
-    text: 'Официальный учредительный документ. Сейчас доступен как скан PDF.',
-    source: 'УСТАВ все страницы.pdf',
-    href: '/docs/ustav.pdf',
-    fileType: 'PDF',
-  },
-  {
-    title: 'Приказ о назначении и.о. директора',
-    text: 'Официальный документ о назначении исполняющего обязанности директора учреждения.',
-    source: 'Приказ о назначении и.о. директора.pdf',
-    href: '/docs/prikaz-direktor.pdf',
-    fileType: 'PDF',
-  },
-  {
-    title: 'Прейскурант 2026',
-    text: 'Официальный перечень цен на путевки, проживание и медицинские услуги.',
-    source: 'Прейскурант 2026.pdf',
-    href: '/docs/preyskurant-2026.pdf',
-    fileType: 'PDF',
-  },
-  {
-    title: 'График заездов 2026',
-    text: 'Официальное расписание заездов в санаторий на 2026 год.',
-    source: 'График заездов в Звездный на 2026г.pdf',
-    href: '/docs/grafik-zaezdov-2026.pdf',
-    fileType: 'PDF',
-  },
-  {
-    title: 'Реквизиты учреждения',
-    text: 'Файл с реквизитами учреждения доступен для скачивания. Краткие контактные сведения также вынесены в раздел контактов.',
-    source: 'РЕКВИЗИТЫ.doc',
-    href: '/docs/rekvizity.doc',
-    fileType: 'DOC',
-  },
-];
-
 export const officialFacts: InfoCard[] = [
   {
     title: 'ГАУЗ Калужской области',
@@ -1507,15 +1443,28 @@ export type PriceGroup = {
   rows: PriceRow[];
 };
 
-export const priceMeta = {
-  title: 'Прейскурант по проживанию и оказанию платных услуг',
-  year: '2026',
-  approved: 'Утверждён и.о. директора ГАУЗ Калужской области «Калужский санаторий «Звездный» М.А. Власовой',
-  note: 'На странице приведены цены из официального прейскуранта на 2026 год. При расхождениях действует версия документа в PDF.',
-  href: '/docs/preyskurant-2026.pdf',
+export type PriceDocument = {
+  year: string;
+  title: string;
+  shortTitle: string;
+  buttonLabel: string;
+  approved: string;
+  note: string;
+  href: string;
+  source: string;
+  groups: PriceGroup[];
 };
 
-export const priceGroups: PriceGroup[] = [
+export const currentPricelist: PriceDocument = {
+  year: currentPricelistYear,
+  title: 'Прейскурант по проживанию и оказанию платных услуг',
+  shortTitle: `Прейскурант ${currentPricelistYear}`,
+  buttonLabel: `Открыть прейскурант ${currentPricelistYear}`,
+  approved: 'Утверждён и.о. директора ГАУЗ Калужской области «Калужский санаторий «Звездный» М.А. Власовой',
+  note: 'На странице приведены цены из действующего официального прейскуранта на 2026 год. Тарифы на 2027 год будут размещены отдельно после добавления утверждённого документа. При расхождениях действует версия документа в PDF.',
+  href: '/docs/preyskurant-2026.pdf',
+  source: 'Прейскурант 2026.pdf',
+  groups: [
   {
     title: 'Проживание и путёвки',
     rows: [
@@ -1641,41 +1590,183 @@ export const priceGroups: PriceGroup[] = [
       { code: 'B01.054.001', name: 'Осмотр (консультация) врача-физиотерапевта', unit: '1 чел.', price: 920 },
     ],
   },
-];
+  ],
+};
 
-// --- График заездов 2026 (перенесён из скана grafik-zaezdov-2026.pdf) ---
+export const priceMeta = currentPricelist;
+export const priceGroups = currentPricelist.groups;
+
+// --- Графики заездов (перенесены из сканов grafik-zaezdov-2027.pdf и grafik-zaezdov-2026.pdf) ---
+// В оригинале grafik-zaezdov-2027.pdf:
+// - в шапке согласования дублируется «ГАУЗ КО» («Председатель ППО ГАУЗ КО / ГАУЗ КО / «Калужский санаторий «Звездный»);
+// - в строках 1 (12.01.2027 –25.01.2027) и 6 (07.04.2027 –20.04.2027) отсутствует пробел после тире;
+// - в строках 14 (05.10 – 18.10.2027), 15 (21.10 – 03.11.2027) и 17 (24.11 – 07.12.2027) присутствует лишняя точка перед «+ СВО» («Мать и дитя» . + СВО);
+// - между 05.09.2027 и 05.10.2027 в оригинале предусмотрен осенний перерыв.
+// В HTML-таблице выводится чистая строка категории; при расхождениях действует официальный PDF.
 
 export type ScheduleRow = {
   period: string;
   days: number;
   category: string;
+  endDate?: string; // ISO YYYY-MM-DD (для фильтрации оставшихся заездов в переходный период)
 };
 
-export const scheduleMeta = {
+export type ScheduleDocument = {
+  year: string;
+  status: 'primary' | 'transitional' | 'archive';
+  title: string;
+  shortLabel: string;
+  approved: string;
+  note: string;
+  transitionNote?: string;
+  href: string;
+  source: string;
+  rows: ScheduleRow[];
+};
+
+export const schedule2027: ScheduleDocument = {
+  year: '2027',
+  status: 'primary',
+  title: 'График заездов на 2027 год',
+  shortLabel: 'График заездов 2027',
+  approved: 'Утверждён и.о. директора ГАУЗ Калужской области «Калужский санаторий «Звездный» М.А. Власовой',
+  note: 'Основной график планирования поездок. Все 18 заездов рассчитаны на 14 дней. «СВО» означает квоту путёвок для участников СВО и членов их семей. В строках 05.10–18.10, 21.10–03.11 и 24.11–07.12.2027 в скане присутствует опечатка (точка перед «+ СВО»); при расхождениях действует официальный PDF.',
+  href: '/docs/grafik-zaezdov-2027.pdf',
+  source: 'График заездов в Звездный на 2027 год.pdf',
+  rows: [
+    { period: '12.01 – 25.01.2027', days: 14, category: '«Мать и дитя» + СВО', endDate: '2027-01-25' },
+    { period: '28.01 – 10.02.2027', days: 14, category: '«Восстановление взрослых» + СВО', endDate: '2027-02-10' },
+    { period: '15.02 – 28.02.2027', days: 14, category: '«Мать и дитя» + СВО', endDate: '2027-02-28' },
+    { period: '03.03 – 16.03.2027', days: 14, category: '«Восстановление взрослых» + СВО', endDate: '2027-03-16' },
+    { period: '22.03 – 04.04.2027', days: 14, category: '«Мать и дитя» + СВО', endDate: '2027-04-04' },
+    { period: '07.04 – 20.04.2027', days: 14, category: '«Восстановление взрослых» + СВО', endDate: '2027-04-20' },
+    { period: '05.05 – 18.05.2027', days: 14, category: '«Восстановление взрослых» + СВО', endDate: '2027-05-18' },
+    { period: '24.05 – 06.06.2027', days: 14, category: '«Восстановление взрослых» + СВО', endDate: '2027-06-06' },
+    { period: '10.06 – 23.06.2027', days: 14, category: '«Мать и дитя» + СВО', endDate: '2027-06-23' },
+    { period: '29.06 – 12.07.2027', days: 14, category: '«Мать и дитя» + СВО', endDate: '2027-07-12' },
+    { period: '19.07 – 01.08.2027', days: 14, category: '«Мать и дитя» + СВО', endDate: '2027-08-01' },
+    { period: '05.08 – 18.08.2027', days: 14, category: '«Мать и дитя» + СВО', endDate: '2027-08-18' },
+    { period: '23.08 – 05.09.2027', days: 14, category: '«Восстановление взрослых» + СВО', endDate: '2027-09-05' },
+    { period: '05.10 – 18.10.2027', days: 14, category: '«Мать и дитя» + СВО', endDate: '2027-10-18' },
+    { period: '21.10 – 03.11.2027', days: 14, category: '«Мать и дитя» + СВО', endDate: '2027-11-03' },
+    { period: '08.11 – 21.11.2027', days: 14, category: '«Восстановление взрослых» + СВО', endDate: '2027-11-21' },
+    { period: '24.11 – 07.12.2027', days: 14, category: '«Мать и дитя» + СВО', endDate: '2027-12-07' },
+    { period: '13.12 – 26.12.2027', days: 14, category: '«Восстановление взрослых» + СВО', endDate: '2027-12-26' },
+  ],
+};
+
+export const schedule2026: ScheduleDocument = {
+  year: '2026',
+  status: 'transitional',
   title: 'График заездов на 2026 год',
-  note: 'Все заезды рассчитаны на 14 дней. «СВО» означает квоту путёвок для участников СВО и членов их семей. Официальный график доступен в PDF.',
+  shortLabel: 'График заездов 2026',
+  approved: 'Утверждён и.о. директора ГАУЗ Калужской области «Калужский санаторий «Звездный» М.А. Власовой',
+  note: 'Официальный график 2026 года сохраняет действие до завершения последнего заезда (27 декабря 2026 года).',
+  transitionNote: 'Ниже показаны оставшиеся заезды конца 2026 года (по состоянию на 29.11.2026). Полная таблица за 2026 год доступна в официальном PDF.',
   href: '/docs/grafik-zaezdov-2026.pdf',
+  source: 'График заездов в Звездный на 2026г.pdf',
+  rows: [
+    { period: '13.01 – 26.01.2026', days: 14, category: '«Мать и дитя» + СВО', endDate: '2026-01-26' },
+    { period: '29.01 – 11.02.2026', days: 14, category: '«Восстановление взрослых» + СВО', endDate: '2026-02-11' },
+    { period: '16.02 – 01.03.2026', days: 14, category: '«Мать и дитя» + СВО', endDate: '2026-03-01' },
+    { period: '04.03 – 17.03.2026', days: 14, category: '«Восстановление взрослых» + СВО', endDate: '2026-03-17' },
+    { period: '20.03 – 02.04.2026', days: 14, category: '«Мать и дитя» + СВО', endDate: '2026-04-02' },
+    { period: '06.04 – 19.04.2026', days: 14, category: '«Восстановление взрослых» + СВО', endDate: '2026-04-19' },
+    { period: '22.04 – 05.05.2026', days: 14, category: '«Восстановление взрослых» + СВО', endDate: '2026-05-05' },
+    { period: '12.05 – 25.05.2026', days: 14, category: '«Восстановление взрослых» + СВО', endDate: '2026-05-25' },
+    { period: '28.05 – 10.06.2026', days: 14, category: '«Мать и дитя» + СВО', endDate: '2026-06-10' },
+    { period: '15.06 – 28.06.2026', days: 14, category: '«Мать и дитя» + СВО', endDate: '2026-06-28' },
+    { period: '02.07 – 15.07.2026', days: 14, category: '«Мать и дитя» + СВО', endDate: '2026-07-15' },
+    { period: '20.07 – 02.08.2026', days: 14, category: '«Мать и дитя» + СВО', endDate: '2026-08-02' },
+    { period: '06.08 – 19.08.2026', days: 14, category: '«Мать и дитя» + СВО', endDate: '2026-08-19' },
+    { period: '05.10 – 18.10.2026', days: 14, category: '«Мать и дитя» + СВО', endDate: '2026-10-18' },
+    { period: '22.10 – 04.11.2026', days: 14, category: '«Восстановление взрослых» + СВО', endDate: '2026-11-04' },
+    { period: '09.11 – 22.11.2026', days: 14, category: '«Мать и дитя» + СВО', endDate: '2026-11-22' },
+    { period: '26.11 – 09.12.2026', days: 14, category: '«Восстановление взрослых» + СВО', endDate: '2026-12-09' },
+    { period: '14.12 – 27.12.2026', days: 14, category: '«Восстановление взрослых» + СВО', endDate: '2026-12-27' },
+  ],
 };
 
-export const scheduleRows: ScheduleRow[] = [
-  { period: '13.01 – 26.01.2026', days: 14, category: '«Мать и дитя» + СВО' },
-  { period: '29.01 – 11.02.2026', days: 14, category: '«Восстановление взрослых» + СВО' },
-  { period: '16.02 – 01.03.2026', days: 14, category: '«Мать и дитя» + СВО' },
-  { period: '04.03 – 17.03.2026', days: 14, category: '«Восстановление взрослых» + СВО' },
-  { period: '20.03 – 02.04.2026', days: 14, category: '«Мать и дитя» + СВО' },
-  { period: '06.04 – 19.04.2026', days: 14, category: '«Восстановление взрослых» + СВО' },
-  { period: '22.04 – 05.05.2026', days: 14, category: '«Восстановление взрослых» + СВО' },
-  { period: '12.05 – 25.05.2026', days: 14, category: '«Восстановление взрослых» + СВО' },
-  { period: '28.05 – 10.06.2026', days: 14, category: '«Мать и дитя» + СВО' },
-  { period: '15.06 – 28.06.2026', days: 14, category: '«Мать и дитя» + СВО' },
-  { period: '02.07 – 15.07.2026', days: 14, category: '«Мать и дитя» + СВО' },
-  { period: '20.07 – 02.08.2026', days: 14, category: '«Мать и дитя» + СВО' },
-  { period: '06.08 – 19.08.2026', days: 14, category: '«Мать и дитя» + СВО' },
-  { period: '05.10 – 18.10.2026', days: 14, category: '«Мать и дитя» + СВО' },
-  { period: '22.10 – 04.11.2026', days: 14, category: '«Восстановление взрослых» + СВО' },
-  { period: '09.11 – 22.11.2026', days: 14, category: '«Мать и дитя» + СВО' },
-  { period: '26.11 – 09.12.2026', days: 14, category: '«Восстановление взрослых» + СВО' },
-  { period: '14.12 – 27.12.2026', days: 14, category: '«Восстановление взрослых» + СВО' },
+export const activeSchedule = schedule2027;
+export const transitionalSchedule: ScheduleDocument | null = schedule2026;
+export const transitionalScheduleCutoff = '2026-11-29';
+export const remaining2026ScheduleRows: ScheduleRow[] = schedule2026.rows.filter(
+  (row) => (row.endDate ?? '') >= transitionalScheduleCutoff,
+);
+export const scheduleMeta = activeSchedule;
+export const scheduleRows = activeSchedule.rows;
+
+export const officialDocuments: OfficialDocument[] = [
+  {
+    title: 'Лицензия на медицинскую деятельность',
+    text: 'Л041-01158-40/00355687 от 13.08.2020, статус действует. Лицензирующий орган - Министерство здравоохранения Калужской области.',
+    source: 'ЛИЦЕНЗИЯ/Выписка/Выписка_из_реестра_.pdf',
+    href: '/docs/license/vypiska-iz-reestra-licenziy.pdf',
+    fileType: 'PDF',
+  },
+  {
+    title: 'XML лицензии',
+    text: 'Машиночитаемая выписка из реестра позволяет проверить сведения и реквизиты лицензии.',
+    source: 'ЛИЦЕНЗИЯ/Лицензия/Л041-01158-40_00355687.xml',
+    href: '/docs/license/license-l041-01158-40-00355687.xml',
+    fileType: 'XML',
+  },
+  {
+    title: 'Уведомление по лицензии',
+    text: 'Документ из комплекта лицензии. Публикуется рядом с выпиской и XML, чтобы пакет был полным.',
+    source: 'ЛИЦЕНЗИЯ/Уведомление/Уведомление.pdf',
+    href: '/docs/license/uvedomlenie.pdf',
+    fileType: 'PDF',
+  },
+  {
+    title: 'Выписка из ЕГРЮЛ',
+    text: 'Содержит сведения о ГАУЗ Калужской области "Калужский санаторий "Звездный", ОГРН 1024001182138, ИНН 4027055653.',
+    source: 'Выписка из ЕГРЮЛ.pdf',
+    href: '/docs/egrul-vypiska.pdf',
+    fileType: 'PDF',
+  },
+  {
+    title: 'Устав учреждения',
+    text: 'Официальный учредительный документ. Сейчас доступен как скан PDF.',
+    source: 'УСТАВ все страницы.pdf',
+    href: '/docs/ustav.pdf',
+    fileType: 'PDF',
+  },
+  {
+    title: 'Приказ о назначении и.о. директора',
+    text: 'Официальный документ о назначении исполняющего обязанности директора учреждения.',
+    source: 'Приказ о назначении и.о. директора.pdf',
+    href: '/docs/prikaz-direktor.pdf',
+    fileType: 'PDF',
+  },
+  {
+    title: currentPricelist.shortTitle,
+    text: 'Официальный перечень цен на путевки, проживание и медицинские услуги.',
+    source: currentPricelist.source,
+    href: currentPricelist.href,
+    fileType: 'PDF',
+  },
+  {
+    title: activeSchedule.shortLabel,
+    text: 'Официальное утверждённое расписание заездов в санаторий на 2027 год.',
+    source: activeSchedule.source,
+    href: activeSchedule.href,
+    fileType: 'PDF',
+  },
+  {
+    title: 'График заездов 2026 (до 27.12.2026)',
+    text: 'Официальное расписание на 2026 год для завершающих заездов до 27 декабря 2026 года.',
+    source: schedule2026.source,
+    href: schedule2026.href,
+    fileType: 'PDF',
+  },
+  {
+    title: 'Реквизиты учреждения',
+    text: 'Файл с реквизитами учреждения доступен для скачивания. Краткие контактные сведения также вынесены в раздел контактов.',
+    source: 'РЕКВИЗИТЫ.doc',
+    href: '/docs/rekvizity.doc',
+    fileType: 'DOC',
+  },
 ];
 
 // --- Обязательные юридические разделы (каркас) ---
