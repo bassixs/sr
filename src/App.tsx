@@ -33,7 +33,6 @@ import {
   licenseDetails,
   mealDetails,
   news,
-  officialDocuments,
   officialFacts,
   officialSections,
   oversightContacts,
@@ -69,7 +68,7 @@ import {
   legalPages,
   activeSchedule,
   currentPricelist,
-  remaining2026ScheduleRows,
+  getOfficialDocuments,
   transitionalSchedule,
   type ChecklistGroup,
   type DetailGroup,
@@ -78,6 +77,7 @@ import {
   type ScheduleRow,
 } from './content';
 import { SanatoriumGallery } from './gallery';
+import { getActiveScheduleRows, getMoscowDateKey, getMsUntilNextMoscowMidnight } from './schedule';
 
 const basePath = import.meta.env.BASE_URL.replace(/\/$/, '');
 const primaryNavPaths = ['/', '/about', '/treatment', '/procedures', '/doctors', '/stay', '/prepare', '/contacts'];
@@ -170,8 +170,43 @@ function getHref(path: string) {
   return `${basePath}${normalized}`;
 }
 
+function useMoscowDateKey() {
+  const [moscowDateKey, setMoscowDateKey] = useState(() => getMoscowDateKey());
+
+  useEffect(() => {
+    let timeoutId = 0;
+
+    const syncAndSchedule = () => {
+      const nextKey = getMoscowDateKey();
+      setMoscowDateKey((prevKey) => (prevKey === nextKey ? prevKey : nextKey));
+      window.clearTimeout(timeoutId);
+      const delay = Math.max(getMsUntilNextMoscowMidnight(), 1000);
+      timeoutId = window.setTimeout(syncAndSchedule, delay);
+    };
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        syncAndSchedule();
+      }
+    };
+
+    syncAndSchedule();
+    window.addEventListener('focus', syncAndSchedule);
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+
+    return () => {
+      window.clearTimeout(timeoutId);
+      window.removeEventListener('focus', syncAndSchedule);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
+  }, []);
+
+  return moscowDateKey;
+}
+
 function App() {
   const [currentPath, setCurrentPath] = useState(() => normalizePath(window.location.pathname));
+  const moscowDateKey = useMoscowDateKey();
   const [accessible, setAccessible] = useState(() => {
     try {
       return localStorage.getItem('accessible') === '1';
@@ -268,7 +303,7 @@ function App() {
       />
       {currentPath !== '/' && isKnownPage ? <Breadcrumbs currentPath={currentPath} onNavigate={navigate} /> : null}
       <main id="main-content" tabIndex={-1}>
-        <Page onNavigate={navigate} />
+        <Page onNavigate={navigate} moscowDateKey={moscowDateKey} />
       </main>
       <Footer onNavigate={navigate} />
     </div>
@@ -391,6 +426,7 @@ function NavLink({
 
 type PageProps = {
   onNavigate: (path: string) => void;
+  moscowDateKey: string;
 };
 
 function getDelay(index: number): CSSProperties {
@@ -1038,7 +1074,11 @@ function StayPage() {
   );
 }
 
-function PreparePage() {
+function PreparePage({ moscowDateKey }: PageProps) {
+  const remaining2026Rows = transitionalSchedule
+    ? getActiveScheduleRows(transitionalSchedule.rows, moscowDateKey)
+    : [];
+
   return (
     <>
       <PageHero
@@ -1144,7 +1184,7 @@ function PreparePage() {
               <a className="button button-secondary" href={getHref(currentPricelist.href)} target="_blank" rel="noreferrer">
                 {currentPricelist.shortTitle}
               </a>
-              {transitionalSchedule && remaining2026ScheduleRows.length > 0 ? (
+              {transitionalSchedule && remaining2026Rows.length > 0 ? (
                 <a className="button button-secondary" href={getHref(transitionalSchedule.href)} target="_blank" rel="noreferrer">
                   Заезды до 27.12.2026 (PDF)
                 </a>
@@ -1157,7 +1197,11 @@ function PreparePage() {
   );
 }
 
-function PricesPage() {
+function PricesPage({ moscowDateKey }: PageProps) {
+  const remaining2026Rows = transitionalSchedule
+    ? getActiveScheduleRows(transitionalSchedule.rows, moscowDateKey)
+    : [];
+
   return (
     <>
       <PageHero
@@ -1213,7 +1257,7 @@ function PricesPage() {
               Официальный график {activeSchedule.year} (PDF)
             </a>
           </div>
-          {transitionalSchedule && remaining2026ScheduleRows.length > 0 ? (
+          {transitionalSchedule && remaining2026Rows.length > 0 ? (
             <details className="schedule-transition" data-animate>
               <summary>
                 Завершающие заезды {transitionalSchedule.year} года (до 27 декабря {transitionalSchedule.year})
@@ -1223,7 +1267,7 @@ function PricesPage() {
                   {transitionalSchedule.transitionNote ?? transitionalSchedule.note}
                 </p>
                 <ScheduleTable
-                  rows={remaining2026ScheduleRows}
+                  rows={remaining2026Rows}
                   caption={`Оставшиеся заезды ${transitionalSchedule.year} года`}
                   compact
                 />
@@ -1257,7 +1301,9 @@ function PricesPage() {
   );
 }
 
-function OfficialPage({ onNavigate }: PageProps) {
+function OfficialPage({ onNavigate, moscowDateKey }: PageProps) {
+  const documents = getOfficialDocuments(moscowDateKey);
+
   return (
     <>
       <PageHero
@@ -1340,8 +1386,8 @@ function OfficialPage({ onNavigate }: PageProps) {
             text="Откройте устав, лицензию, выписку, прейскурант или график заездов в удобном формате."
           />
           <div className="document-grid">
-            {officialDocuments.map((document, index) => (
-              <article key={document.title} data-animate style={getDelay(index)}>
+            {documents.map((document, index) => (
+              <article key={document.href} data-animate style={getDelay(index)}>
                 <div className="document-head">
                   <h3>{document.title}</h3>
                   <span>{document.fileType}</span>

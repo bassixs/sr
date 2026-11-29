@@ -29,7 +29,7 @@ description: >-
 
 - **Корневые фото и графика:** `photo/1.webp`–`7.webp` (импортированы в `src/App.tsx`: `1`, `2`, `3`, `5` используются в рендере, `4`, `6`, `7` импортированы, но не переданы в JSX), а также `public/og-cover.webp`, `public/brand-emblem.png`, `public/favicon.png`, `public/favicon.svg`.
 - **Фотогалерея:** `153` полноразмерных `.webp` и `153` миниатюры `*-thumb.webp` (всего `306` файлов в `public/media/gallery/`), описанных в `public/media/gallery/manifest.json` и отображаемых компонентом `SanatoriumGallery` (`src/gallery.tsx`) в 3 пресетах (`about`, `procedures`, `stay`).
-- **Документы:** на момент сверки `9` официальных файлов в `public/docs/` (`7` PDF, `1` DOC `rekvizity.doc`, `1` XML `license/license-l041-01158-40-00355687.xml`). Количественные показатели галереи (`153`/`306`) и состава документов отражают срез репозитория и актуализируются в скилле при согласованном обновлении медиаактивов и документации.
+- **Документы:** на момент сверки `10` официальных файлов в `public/docs/` (`8` PDF, `1` DOC `rekvizity.doc`, `1` XML `license/license-l041-01158-40-00355687.xml`): добавлен основной график `grafik-zaezdov-2027.pdf` (1 стр. A4, оригинальный скан с внутренними заметками об опечатках в строках 14, 15, 17, дубле «ГАУЗ КО» в шапке и отсутствии пробела после тире в строках 1 и 6 — фиксируются в комментариях `src/content.ts` и `BACKLOG.md`, не в публичном UI) наряду с переходным/архивным `grafik-zaezdov-2026.pdf`. Количественные показатели галереи (`153`/`306`) и состава документов отражают срез репозитория и актуализируются в скилле при согласованном обновлении медиаактивов и документации.
 - **Защита байтов:** `.gitattributes` фиксирует `-text` для PDF, DOC/DOCX, растровых изображений, шрифтов и архивов.
 
 ## 5. Профессиональные принципы
@@ -89,7 +89,7 @@ description: >-
 
 - Для текущего среза репозитория все `306` файлов галереи (`153` полноразмерных `.webp` + `153` `*-thumb.webp`) перечислены в `manifest.json`, имеют точные `width`/`height` и проходят `scripts/check-site.mjs` (0 ошибок RIFF/WEBP).
 - Все `7` корневых фото (`photo/1.webp`–`7.webp`) и брендовые файлы (`public/og-cover.webp`, `brand-emblem.png`, `favicon.png`, `favicon.svg`) из текущего среза не повреждены и не подменены вымышленными изображениями.
-- Все `9` файлов в `public/docs/` из текущего среза побайтово совпадают между Git, `dist/` и хостингом (проверка по SHA-256), без пересохранения оригиналов и CRLF-искажений.
+- Все `10` файлов в `public/docs/` из текущего среза побайтово совпадают между Git, `dist/` и хостингом (проверка по SHA-256), без пересохранения оригиналов и CRLF-искажений.
 - Для новых фотографий с людьми зафиксировано разрешение на публикацию (`Б1`, `Б5`); индивидуальные подписи планируются без поломки схемы `SanatoriumGallery`.
 - Любой план публикации проверен на совместимость с белым списком, плоским staging и запретом новых каталогов в `scripts/deploy_hosting.py`.
 
@@ -115,6 +115,6 @@ description: >-
 
 - Регламент аудита медиа, документов и ограничений публикации: [`./references/media-documents-workflow.md`](./references/media-documents-workflow.md).
 - Внутренние первоисточники: `MEDIA_DOCUMENT_AUDIT.md`, `ЗАПРОС_ДАННЫХ_У_ЗАКАЗЧИКА.md`, `DEPLOYMENT.md`, `.gitattributes`, `src/gallery.tsx`, `src/App.tsx`, `public/media/gallery/manifest.json`, `scripts/check-site.mjs`, `scripts/deploy_hosting.py`.
-- Смежные скиллы: `star40-checks`, `star40-content`, `star40-accessibility`, `star40-release`.
+- Смежные скиллы: `star40-checks`, `star40-content`, `star40-accessibility`, `star40-release` (дата актуализации внутреннего среза документов: `2026-11-29`).
 - MDN Web Docs — Image file type and format guide (WebP, официальная документация, актуальная редакция): `https://developer.mozilla.org/en-US/docs/Web/Media/Guides/Formats/Image_types`, дата проверки `2026-11-27`.
 - Google Search Central — SEO Starter Guide (раздел изображений и `alt`, актуальная редакция): `https://developers.google.com/search/docs/fundamentals/seo-starter-guide`, дата проверки `2026-11-27`.

@@ -33,10 +33,14 @@ html {
 
 body {
   margin: 0;
-  min-width: 320px;
+  min-width: 0;
   background:
     linear-gradient(180deg, #fbfcf8 0, #f7f8f5 34rem),
     var(--bg);
+}
+
+.page {
+  overflow-x: clip;
 }
 
 body,
@@ -1325,6 +1329,7 @@ h3,
   display: grid;
   min-height: 420px;
   overflow: hidden;
+  overflow-x: clip;
 }
 
 .image-band img {
@@ -3417,5 +3422,86 @@ body.gallery-open {
   .prepare-rule-heading {
     grid-template-columns: 1fr;
     gap: 12px;
+  }
+}
+
+@media (max-width: 420px) {
+  .brand,
+  .brand span,
+  .header-actions,
+  .hero-copy,
+  .page-hero-card {
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  .menu-toggle,
+  .utility-button,
+  .phone-link,
+  .button {
+    max-width: 100%;
+    min-width: 0;
+    white-space: normal;
+    text-align: center;
+  }
+
+  .schedule-transition summary {
+    max-width: 100%;
+    min-width: 0;
+    overflow-wrap: break-word;
+  }
+}
+
+@media (max-width: 360px) {
+  .hero-layout,
+  .page-hero-layout,
+  .prepare-rules-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .menu-toggle,
+  .utility-button,
+  .phone-link {
+    padding: 8px 12px;
+  }
+
+  .nav-row a {
+    min-width: 0;
+    padding: 7px 6px;
+    font-size: 0.86rem;
+    text-align: center;
+  }
+
+  .button {
+    padding: 12px 14px;
+  }
+
+  .schedule-transition summary {
+    gap: 10px;
+    padding: 12px 14px;
+    font-size: 0.94rem;
+  }
+
+  .schedule-transition-body {
+    padding: 14px;
+  }
+
+  .hero-copy h1,
+  .page-hero h1,
+  .legal-hero h1,
+  .not-found h1 {
+    font-size: clamp(1.6rem, 7.2vw, 2rem);
+  }
+
+  .section-intro h2,
+  .procedure-group h2,
+  .two-panels h2,
+  .contact-panel h2 {
+    font-size: clamp(1.6rem, 6.8vw, 2rem);
+  }
+
+  .image-band-copy h2,
+  .about-gallery-heading h2 {
+    font-size: clamp(1.65rem, 7.5vw, 2rem);
   }
 }

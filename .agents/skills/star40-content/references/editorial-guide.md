@@ -1,6 +1,6 @@
 # Редакционное руководство и стандарты контента `star40.ru`
 
-Справочник дополняет скилл `star40-content` и применяется при создании, редактуре и аудите текстовых данных в `src/content.ts`, `routeDescriptions` (`src/App.tsx`), `public/media/gallery/manifest.json`, `public/sitemap.xml` и `index.html`. Дата сверки с репозиторием: `2026-11-27`.
+Справочник дополняет скилл `star40-content` и применяется при создании, редактуре и аудите текстовых данных в `src/content.ts`, `src/schedule.ts`, `routeDescriptions` (`src/App.tsx`), `public/media/gallery/manifest.json`, `public/sitemap.xml` и `index.html`. Дата сверки с репозиторием: `2026-11-29`.
 
 ## 1. Тон коммуникации и достоверность
 
@@ -41,8 +41,8 @@
 | `doctorProfiles`, `careTeamFlow`, `staffRoleGroups`, `doctorCardTemplate` | `DoctorProfile[]`, `InfoCard[]`, `ChecklistGroup[]`, `DetailGroup[]` | Врачи (`/doctors`) | До получения списка врачей (`Б1`) — только роли без вымышленных ФИО |
 | `stayComfort`, `roomCategoryDetails`, `mealDetails`, `stayInfrastructureGroups` | `InfoCard[]`, `DetailGroup[]`, `ChecklistGroup[]` | Проживание (`/stay`) | До ответов по `Б2` не додумывать оснащение и кратность по программам |
 | `arrivalDocuments`, `arrivalDocumentGroups`, `arrivalFlow`, `stayRules` | `ChecklistGroup[]`, `InfoCard[]` | Перед заездом (`/prepare`) | Отражать отличия взрослого, ребёнка и сопровождающего (`А7`) |
-| `priceMeta`, `priceGroups`, `scheduleMeta`, `scheduleRows` | `PriceGroup[]`, `ScheduleRow[]` | Цены и программы (`/prices`) | Строгая сверка с `preyskurant-2026.pdf` и `grafik-zaezdov-2026.pdf` |
-| `officialDocuments`, `officialFacts`, `institutionDetails`, `administrationMembers`, `licenseDetails`, `licensedWorkGroups`, `patientRightsGroups`, `oversightContacts`, `paidServiceRules`, `externalResources` | Различные | Официально (`/official`) | Первоисточники — выписка/XML лицензии, ЕГРЮЛ, приказ о руководителе, согласованные списки |
+| `currentPricelistYear`, `currentPricelist`, `priceMeta`, `priceGroups`, `schedule2027`, `schedule2026`, `activeSchedule`, `transitionalSchedule`, `scheduleMeta`, `scheduleRows` (и `src/schedule.ts`: `ScheduleRowLike`, `getMoscowDateKey`, `getActiveScheduleRows`, `getMsUntilNextMoscowMidnight`) | `PriceDocument`, `PriceGroup[]`, `ScheduleDocument`, `ScheduleRow[]` | Цены и программы (`/prices`) | Строгая сверка с `preyskurant-2026.pdf`, основным `grafik-zaezdov-2027.pdf` и переходным/архивным `grafik-zaezdov-2026.pdf`; фильтрация заездов 2026 года — по `Europe/Moscow`; в публичных примечаниях не толковать условия «СВО» и не выносить опечатки сканов |
+| `officialDocuments`, `getOfficialDocuments`, `officialFacts`, `institutionDetails`, `administrationMembers`, `licenseDetails`, `licensedWorkGroups`, `patientRightsGroups`, `oversightContacts`, `paidServiceRules`, `externalResources` | Различные | Официально (`/official`) | Первоисточники — выписка/XML лицензии, ЕГРЮЛ, приказ о руководителе, согласованные списки; карточка `grafik-zaezdov-2026.pdf` переключается в архивный статус через `getOfficialDocuments(moscowDateKey)` |
 | `news` | `{ date, title, text }[]` | Новости (`/news`) | Событийная хронология без рекламных обещаний (`Б5`) |
 | `contacts`, `contactChannels`, `contactDetailGroups`, `contactRouteNotes` | `InfoCard[]`, `DetailGroup[]` | Контакты (`/contacts`, `Header`) | Только текстовые контакты; чёткое разделение почтового адреса и адреса меддеятельности |
 | `privacyPage`, `accessibilityPage`, `qualityPage`, `antiCorruptionPage` | `LegalPageContent` | Правовые разделы | Отражают отсутствие форм/счётчиков и статус ожидания материалов (`Б3`, `Б4`) |
@@ -70,7 +70,7 @@
 - **Даты:**
   - В карточках новостей (`/news`): `ДД месяц ГГГГ` в родительном падеже (`28 апреля 2023`, `26 марта 2023`, `07 июня 2021`).
   - В реквизитах, лицензиях и документах: `ДД.ММ.ГГГГ` (`13.08.2020`, `02.04.2026`).
-  - В таблице графика заездов (`scheduleRows`): `ДД.ММ – ДД.ММ.ГГГГ` с длинным/короткой тире и пробелами (`13.01 – 26.01.2026`).
+  - В таблице графика заездов (`scheduleRows`): `ДД.ММ – ДД.ММ.ГГГГ` с длинным/коротким тире и пробелами (`12.01 – 25.01.2027`, `13.01 – 26.01.2026`); служебное поле `endDate` хранится в ISO `YYYY-MM-DD` и сравнивается с `getMoscowDateKey()` (`Europe/Moscow`) в `src/schedule.ts`.
 - **ФИО и должности:**
   - Воспроизводить **буквально по согласованию с заказчиком или приказу/ЕГРЮЛ**.
   - Эталонный пример (`administrationMembers`, согласовано 26.10.2026):
@@ -101,18 +101,19 @@
 Перед публикацией любой правки сверять данные с первоисточниками в `public/docs/`:
 - Лицензия: `vypiska-iz-reestra-licenziy.pdf`, `uvedomlenie.pdf`, `license-l041-01158-40-00355687.xml`.
 - Учредительные и кадровые: `egrul-vypiska.pdf`, `ustav.pdf`, `prikaz-direktor.pdf`, `rekvizity.doc`.
-- Коммерческие и расписание: `preyskurant-2026.pdf`, `grafik-zaezdov-2026.pdf`.
+- Коммерческие и расписание: `preyskurant-2026.pdf`, `grafik-zaezdov-2027.pdf` (основной), `grafik-zaezdov-2026.pdf` (переходный до `27.12.2026`, затем архивный).
 
-Правила работы с устаревшими или неполными документами:
+Правила работы с устаревшими, переходными или неполными документами:
 - Не редактировать официальные PDF/XML/DOC (см. `.gitattributes` и `MEDIA_DOCUMENT_AUDIT.md`).
+- Технические замечания об опечатках сканов (например, `«Мать и дитя» . + СВО` в строках 14, 15, 17, дубль «ГАУЗ КО» в шапке и отсутствие пробела после тире в строках 1 и 6 в `grafik-zaezdov-2027.pdf`) фиксировать только в комментариях `src/content.ts` и во внутреннем `docs/management/BACKLOG.md`, не вынося их в публичный UI.
 - Если документ отражает прошлую дату среза (например, `ustav.pdf` 2014 г. без изменений 2019/2022/2023 гг. из ЕГРЮЛ; выписка лицензии на `02.04.2026`), явно указывать дату/редакцию источника и не выдавать архивный документ за полную текущую редакцию.
-- При появлении нового документа от заказчика обновить описание, дату/реквизиты в `officialDocuments` и смежных массивах `src/content.ts`, а затем запросить проверку роли `00`.
+- При появлении нового документа от заказчика обновить описание, дату/реквизиты в `officialDocuments`/`getOfficialDocuments` и смежных массивах `src/content.ts`, а затем запросить проверку роли `00`.
 
 ## 10. Порядок согласования спорных сведений (`А1–А8`, `Б1–Б5`)
 
 | Код в `ЗАПРОС_ДАННЫХ_У_ЗАКАЗЧИКА.md` | Суть вопроса | Ограничение до ответа санатория |
 | --- | --- | --- |
-| `А1` | `«Мать и дитя» = СВО` в PDF vs `+ СВО` на сайте (06–19.08.2026) и расшифровка «СВО» | Знак и расшифровку на сайте не менять по догадке |
+| `А1` | `«Мать и дитя» = СВО` в PDF vs `+ СВО` на сайте (06–19.08.2026) и расшифровка/условия категории «СВО» | Знак и расшифровку на сайте не менять по догадке; не утверждать неподтверждённые условия «СВО» в публичных примечаниях и не выносить технические замечания об опечатках сканов в публичный UI |
 | `А2` | Единица `1 человек` в PDF vs `1 процедура` на сайте для `A11.02.002` (`230 ₽`) | Единицу и сумму не менять до подтверждения |
 | `А3` | Значение колонки «В том числе НДС, 22 %» (`138 / 30,36` и `345 / 75,9`) | Не пересчитывать суммы и не менять подпись `в т.ч. НДС` |
 | `А4` | Актуальная выписка из реестра лицензий; строка адреса `– ДОЛ` в HTML `/official` | Не объявлять текущий онлайн-статус подтверждённым; `– ДОЛ` добавлять отдельной задачей по документам |

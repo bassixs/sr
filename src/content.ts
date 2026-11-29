@@ -1,3 +1,5 @@
+import { getActiveScheduleRows, getMoscowDateKey, type ScheduleRowLike } from './schedule';
+
 export type RouteItem = {
   label: string;
   path: string;
@@ -1604,12 +1606,7 @@ export const priceGroups = currentPricelist.groups;
 // - между 05.09.2027 и 05.10.2027 в оригинале предусмотрен осенний перерыв.
 // В HTML-таблице выводится чистая строка категории; при расхождениях действует официальный PDF.
 
-export type ScheduleRow = {
-  period: string;
-  days: number;
-  category: string;
-  endDate?: string; // ISO YYYY-MM-DD (для фильтрации оставшихся заездов в переходный период)
-};
+export type ScheduleRow = ScheduleRowLike;
 
 export type ScheduleDocument = {
   year: string;
@@ -1630,7 +1627,7 @@ export const schedule2027: ScheduleDocument = {
   title: 'График заездов на 2027 год',
   shortLabel: 'График заездов 2027',
   approved: 'Утверждён и.о. директора ГАУЗ Калужской области «Калужский санаторий «Звездный» М.А. Власовой',
-  note: 'Основной график планирования поездок. Все 18 заездов рассчитаны на 14 дней. «СВО» означает квоту путёвок для участников СВО и членов их семей. В строках 05.10–18.10, 21.10–03.11 и 24.11–07.12.2027 в скане присутствует опечатка (точка перед «+ СВО»); при расхождениях действует официальный PDF.',
+  note: 'Основной график планирования поездок. Все 18 заездов рассчитаны на 14 дней. Обозначения категорий путёвок приведены по утверждённому графику; порядок и условия предоставления путёвок уточняйте в санатории. При расхождениях действует официальный PDF.',
   href: '/docs/grafik-zaezdov-2027.pdf',
   source: 'График заездов в Звездный на 2027 год.pdf',
   rows: [
@@ -1662,7 +1659,7 @@ export const schedule2026: ScheduleDocument = {
   shortLabel: 'График заездов 2026',
   approved: 'Утверждён и.о. директора ГАУЗ Калужской области «Калужский санаторий «Звездный» М.А. Власовой',
   note: 'Официальный график 2026 года сохраняет действие до завершения последнего заезда (27 декабря 2026 года).',
-  transitionNote: 'Ниже показаны оставшиеся заезды конца 2026 года (по состоянию на 29.11.2026). Полная таблица за 2026 год доступна в официальном PDF.',
+  transitionNote: 'Показаны незавершённые заезды 2026 года (список обновляется автоматически по московскому времени). Полная таблица за 2026 год доступна в официальном PDF.',
   href: '/docs/grafik-zaezdov-2026.pdf',
   source: 'График заездов в Звездный на 2026г.pdf',
   rows: [
@@ -1689,85 +1686,101 @@ export const schedule2026: ScheduleDocument = {
 
 export const activeSchedule = schedule2027;
 export const transitionalSchedule: ScheduleDocument | null = schedule2026;
-export const transitionalScheduleCutoff = '2026-11-29';
-export const remaining2026ScheduleRows: ScheduleRow[] = schedule2026.rows.filter(
-  (row) => (row.endDate ?? '') >= transitionalScheduleCutoff,
+export const transitionalScheduleCutoff = getMoscowDateKey();
+export const remaining2026ScheduleRows: ScheduleRow[] = getActiveScheduleRows(
+  schedule2026.rows,
+  transitionalScheduleCutoff,
 );
 export const scheduleMeta = activeSchedule;
 export const scheduleRows = activeSchedule.rows;
 
-export const officialDocuments: OfficialDocument[] = [
-  {
-    title: 'Лицензия на медицинскую деятельность',
-    text: 'Л041-01158-40/00355687 от 13.08.2020, статус действует. Лицензирующий орган - Министерство здравоохранения Калужской области.',
-    source: 'ЛИЦЕНЗИЯ/Выписка/Выписка_из_реестра_.pdf',
-    href: '/docs/license/vypiska-iz-reestra-licenziy.pdf',
-    fileType: 'PDF',
-  },
-  {
-    title: 'XML лицензии',
-    text: 'Машиночитаемая выписка из реестра позволяет проверить сведения и реквизиты лицензии.',
-    source: 'ЛИЦЕНЗИЯ/Лицензия/Л041-01158-40_00355687.xml',
-    href: '/docs/license/license-l041-01158-40-00355687.xml',
-    fileType: 'XML',
-  },
-  {
-    title: 'Уведомление по лицензии',
-    text: 'Документ из комплекта лицензии. Публикуется рядом с выпиской и XML, чтобы пакет был полным.',
-    source: 'ЛИЦЕНЗИЯ/Уведомление/Уведомление.pdf',
-    href: '/docs/license/uvedomlenie.pdf',
-    fileType: 'PDF',
-  },
-  {
-    title: 'Выписка из ЕГРЮЛ',
-    text: 'Содержит сведения о ГАУЗ Калужской области "Калужский санаторий "Звездный", ОГРН 1024001182138, ИНН 4027055653.',
-    source: 'Выписка из ЕГРЮЛ.pdf',
-    href: '/docs/egrul-vypiska.pdf',
-    fileType: 'PDF',
-  },
-  {
-    title: 'Устав учреждения',
-    text: 'Официальный учредительный документ. Сейчас доступен как скан PDF.',
-    source: 'УСТАВ все страницы.pdf',
-    href: '/docs/ustav.pdf',
-    fileType: 'PDF',
-  },
-  {
-    title: 'Приказ о назначении и.о. директора',
-    text: 'Официальный документ о назначении исполняющего обязанности директора учреждения.',
-    source: 'Приказ о назначении и.о. директора.pdf',
-    href: '/docs/prikaz-direktor.pdf',
-    fileType: 'PDF',
-  },
-  {
-    title: currentPricelist.shortTitle,
-    text: 'Официальный перечень цен на путевки, проживание и медицинские услуги.',
-    source: currentPricelist.source,
-    href: currentPricelist.href,
-    fileType: 'PDF',
-  },
-  {
-    title: activeSchedule.shortLabel,
-    text: 'Официальное утверждённое расписание заездов в санаторий на 2027 год.',
-    source: activeSchedule.source,
-    href: activeSchedule.href,
-    fileType: 'PDF',
-  },
-  {
-    title: 'График заездов 2026 (до 27.12.2026)',
-    text: 'Официальное расписание на 2026 год для завершающих заездов до 27 декабря 2026 года.',
-    source: schedule2026.source,
-    href: schedule2026.href,
-    fileType: 'PDF',
-  },
-  {
-    title: 'Реквизиты учреждения',
-    text: 'Файл с реквизитами учреждения доступен для скачивания. Краткие контактные сведения также вынесены в раздел контактов.',
-    source: 'РЕКВИЗИТЫ.doc',
-    href: '/docs/rekvizity.doc',
-    fileType: 'DOC',
-  },
-];
+export function getOfficialDocuments(moscowDateKey: string): OfficialDocument[] {
+  const hasActive2026 = getActiveScheduleRows(schedule2026.rows, moscowDateKey).length > 0;
+  const schedule2026Document: OfficialDocument = hasActive2026
+    ? {
+        title: 'График заездов 2026 (до 27.12.2026)',
+        text: 'Официальное расписание на 2026 год для завершающих заездов до 27 декабря 2026 года.',
+        source: schedule2026.source,
+        href: schedule2026.href,
+        fileType: 'PDF',
+      }
+    : {
+        title: 'График заездов 2026 (архив)',
+        text: 'Архивный официальный документ: расписание заездов в санаторий на 2026 год.',
+        source: schedule2026.source,
+        href: schedule2026.href,
+        fileType: 'PDF',
+      };
+
+  return [
+    {
+      title: 'Лицензия на медицинскую деятельность',
+      text: 'Л041-01158-40/00355687 от 13.08.2020, статус действует. Лицензирующий орган - Министерство здравоохранения Калужской области.',
+      source: 'ЛИЦЕНЗИЯ/Выписка/Выписка_из_реестра_.pdf',
+      href: '/docs/license/vypiska-iz-reestra-licenziy.pdf',
+      fileType: 'PDF',
+    },
+    {
+      title: 'XML лицензии',
+      text: 'Машиночитаемая выписка из реестра позволяет проверить сведения и реквизиты лицензии.',
+      source: 'ЛИЦЕНЗИЯ/Лицензия/Л041-01158-40_00355687.xml',
+      href: '/docs/license/license-l041-01158-40-00355687.xml',
+      fileType: 'XML',
+    },
+    {
+      title: 'Уведомление по лицензии',
+      text: 'Документ из комплекта лицензии. Публикуется рядом с выпиской и XML, чтобы пакет был полным.',
+      source: 'ЛИЦЕНЗИЯ/Уведомление/Уведомление.pdf',
+      href: '/docs/license/uvedomlenie.pdf',
+      fileType: 'PDF',
+    },
+    {
+      title: 'Выписка из ЕГРЮЛ',
+      text: 'Содержит сведения о ГАУЗ Калужской области "Калужский санаторий "Звездный", ОГРН 1024001182138, ИНН 4027055653.',
+      source: 'Выписка из ЕГРЮЛ.pdf',
+      href: '/docs/egrul-vypiska.pdf',
+      fileType: 'PDF',
+    },
+    {
+      title: 'Устав учреждения',
+      text: 'Официальный учредительный документ. Сейчас доступен как скан PDF.',
+      source: 'УСТАВ все страницы.pdf',
+      href: '/docs/ustav.pdf',
+      fileType: 'PDF',
+    },
+    {
+      title: 'Приказ о назначении и.о. директора',
+      text: 'Официальный документ о назначении исполняющего обязанности директора учреждения.',
+      source: 'Приказ о назначении и.о. директора.pdf',
+      href: '/docs/prikaz-direktor.pdf',
+      fileType: 'PDF',
+    },
+    {
+      title: currentPricelist.shortTitle,
+      text: 'Официальный перечень цен на путевки, проживание и медицинские услуги.',
+      source: currentPricelist.source,
+      href: currentPricelist.href,
+      fileType: 'PDF',
+    },
+    {
+      title: activeSchedule.shortLabel,
+      text: 'Официальное утверждённое расписание заездов в санаторий на 2027 год.',
+      source: activeSchedule.source,
+      href: activeSchedule.href,
+      fileType: 'PDF',
+    },
+    schedule2026Document,
+    {
+      title: 'Реквизиты учреждения',
+      text: 'Файл с реквизитами учреждения доступен для скачивания. Краткие контактные сведения также вынесены в раздел контактов.',
+      source: 'РЕКВИЗИТЫ.doc',
+      href: '/docs/rekvizity.doc',
+      fileType: 'DOC',
+    },
+  ];
+}
+
+export const officialDocuments: OfficialDocument[] = getOfficialDocuments(transitionalScheduleCutoff);
 
 // --- Обязательные юридические разделы (каркас) ---
 // Тексты составлены как типовые заготовки для сайта госмедучреждения.

@@ -62,8 +62,16 @@ npm.cmd run check
 
 Команда последовательно выполняет:
 1. `tsc -b` — строгая проверка TypeScript;
-2. `node scripts/check-site.mjs` — проверка обязательных файлов (`public/.htaccess`, `robots.txt`, `sitemap.xml`, `404.html`, `manifest.json`, `preyskurant-2026.pdf`, `grafik-zaezdov-2026.pdf`), всех 153 фото и 153 миниатюр галереи (RIFF/WEBP заголовок и длина) и основных маршрутов в `sitemap.xml`;
+2. `node scripts/check-site.mjs` — проверка обязательных файлов (`public/.htaccess`, `robots.txt`, `sitemap.xml`, `404.html`, `manifest.json`, `preyskurant-2026.pdf`, `grafik-zaezdov-2026.pdf`, `grafik-zaezdov-2027.pdf`), всех 153 фото и 153 миниатюр галереи (RIFF/WEBP заголовок и длина) и основных маршрутов в `sitemap.xml`;
 3. `vite build` — сборка production-бандла в `dist/`.
+
+Для проверки автоматического перехода графиков по дате в часовом поясе Москвы (`Europe/Moscow`) на граничных датах дополнительно выполняется:
+
+```powershell
+node scripts/test-schedule-transition.mjs
+```
+
+Ожидаемый результат: пройдены все проверки граничных дат (`29.11.2026`, `09.12.2026`, `10.12.2026`, `27.12.2026`, `28.12.2026`), архивации `grafik-zaezdov-2026.pdf` в `/official` и неизменности прейскуранта 2026 года.
 
 ## 4. Проверка защиты публикации (без сети и без паролей)
 
