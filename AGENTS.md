@@ -12,8 +12,8 @@
   - `DEPLOYMENT.md` — регламент сборки, публикации, проверок и отката;
   - `MEDIA_DOCUMENT_AUDIT.md` — результаты аудита галереи и официальных PDF/XML;
   - `ЗАПРОС_ДАННЫХ_У_ЗАКАЗЧИКА.md` — единый список открытых вопросов санаторию.
-- **Управленческая память:** `docs/management/` (`TASK_REGISTRY.md`, `DELEGATION_LOG.md`, `DECISIONS.md`, `ROLES.md`, `HANDOFF.md`).
-- **Библиотека проектных скиллов:** 10 профильных скиллов `star40-*` в `.agents/skills/` (`orchestration`, `checks`, `release`, `design`, `ux`, `accessibility`, `content`, `seo`, `compliance`, `media`), распределённых по матрице компетенций в `docs/management/ROLES.md`.
+- **Управленческая память:** `docs/management/` (`TASK_REGISTRY.md`, `DELEGATION_LOG.md`, `DECISIONS.md`, `ROLES.md`, `HANDOFF.md`, `BACKLOG.md`).
+- **Библиотека проектных скиллов:** 10 профильных скиллов `star40-*` в `.agents/skills/` (версия `1.0`: `orchestration`, `checks`, `release`, `design`, `ux`, `accessibility`, `content`, `seo`, `compliance`, `media`), распределённых по матрице компетенций в `docs/management/ROLES.md`. При изменении архитектуры, числа маршрутов, состава документов, галереи, дизайн-системы или нормативных требований затронутые скиллы подлежат актуализации; исторические числовые показатели в скиллах фиксируют срез на дату сверки и не являются неизменяемыми требованиями.
 
 ## 2. Иерархия полномочий
 

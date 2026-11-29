@@ -128,7 +128,7 @@
 
 ## 11. SEO, метаданные и галерея
 
-- **Заголовки и описания (`src/App.tsx`):** `routeDescriptions` задаёт `meta[name="description"]`, `og:description` и `twitter:description` для каждого из 15 маршрутов. Описание должно отражать реальное содержимое страницы, без кликбейта и обещаний ОМС/форм записи, длиной около `110–170` символов.
+- **Заголовки и описания (`src/App.tsx`):** `routeDescriptions` задаёт `meta[name="description"]`, `og:description` и `twitter:description` для каждого публичного маршрута. Описание должно отражать реальное содержимое страницы, без кликбейта и обещаний ОМС/форм записи; редакционный ориентир по `star40-seo` — ~100–160 символов (для удобства чтения сниппета, не обязательное требование поисковых систем).
 - **Корневые метаданные (`index.html`):** содержат Open Graph, Twitter Card и JSON-LD `MedicalOrganization` (`name`, `alternateName`, `url`, `logo`, `image`, `address` в д. Андреевское, `taxID`, `identifier` ОГРН). При изменении основных реквизитов или добавлении адреса меддеятельности в JSON-LD правка согласуется через `scope` задачи.
 - **Карта сайта и индексация (`public/sitemap.xml`, `public/robots.txt`):** все публичные маршруты должны присутствовать в `sitemap.xml` с каноническим доменом `https://star40.ru` (проверяется `scripts/check-site.mjs`).
 - **Фотогалерея (`public/media/gallery/manifest.json`):** при добавлении подписей (`Б5`) не изменять бинарные `.webp`, размеры `width`/`height` и пути `src`/`thumb`.
