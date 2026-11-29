@@ -2152,6 +2152,18 @@ button:focus-visible {
   top: 0;
 }
 
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
 .not-found {
   min-height: 60vh;
 }
@@ -2186,6 +2198,45 @@ button:focus-visible {
 
 .accessible-mode .site-header {
   background: #ffffff;
+}
+
+.accessible-mode .schedule-transition {
+  border-color: var(--line);
+  background: var(--bg);
+}
+
+.accessible-mode .schedule-transition summary {
+  color: var(--ink);
+  background: var(--bg);
+}
+
+.accessible-mode .schedule-transition summary:hover,
+.accessible-mode .schedule-transition[open] summary {
+  border-bottom-color: var(--line);
+  color: var(--ink);
+  background: var(--surface-soft);
+}
+
+.accessible-mode .schedule-transition summary:focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+
+.accessible-mode .schedule-transition summary::after {
+  border-color: var(--line);
+  color: var(--ink);
+  background: var(--surface-soft);
+}
+
+.accessible-mode .schedule-transition[open] summary::after {
+  border-color: var(--green-dark);
+  color: #ffffff;
+  background: var(--green-dark);
+}
+
+.accessible-mode .schedule-transition-note {
+  color: var(--ink);
 }
 
 @media (max-width: 1040px) {
@@ -3011,7 +3062,110 @@ body.gallery-open {
   margin-top: 30px;
 }
 
+.schedule-table-compact {
+  margin-top: 16px;
+}
+
+.schedule-transition {
+  min-width: 0;
+  max-width: 100%;
+  margin-top: 24px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: 0 12px 34px rgba(20, 48, 43, 0.05);
+}
+
+.schedule-transition summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 48px;
+  padding: 14px 20px;
+  border-radius: 15px;
+  color: var(--ink);
+  font-size: 1rem;
+  font-weight: 800;
+  line-height: 1.4;
+  cursor: pointer;
+  list-style: none;
+  transition:
+    background 160ms ease,
+    color 160ms ease;
+}
+
+.schedule-transition summary::-webkit-details-marker {
+  display: none;
+}
+
+.schedule-transition summary::after {
+  content: "+";
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 28px;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--green-dark);
+  background: var(--surface-soft);
+  font-size: 1.15rem;
+  font-weight: 700;
+  line-height: 1;
+  transition:
+    background 160ms ease,
+    border-color 160ms ease,
+    color 160ms ease;
+}
+
+.schedule-transition summary:hover {
+  background: rgba(238, 244, 238, 0.55);
+}
+
+.schedule-transition summary:focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 2px;
+  background: var(--surface-soft);
+}
+
+.schedule-transition[open] summary {
+  border-bottom: 1px solid var(--line);
+  border-radius: 15px 15px 0 0;
+  color: var(--green-dark);
+}
+
+.schedule-transition[open] summary::after {
+  content: "−";
+  border-color: var(--green-dark);
+  color: #ffffff;
+  background: var(--green-dark);
+}
+
+.schedule-transition-body {
+  min-width: 0;
+  padding: 20px;
+}
+
+.schedule-transition-body [data-animate] {
+  opacity: 1;
+  transform: none;
+}
+
+.schedule-transition-note {
+  margin: 0;
+  color: var(--ink);
+  font-size: 0.96rem;
+  line-height: 1.6;
+}
+
+.schedule-transition-body .inline-actions {
+  margin-top: 18px;
+}
+
 .table-scroll {
+  min-width: 0;
+  max-width: 100%;
   overflow-x: auto;
   border: 1px solid var(--line);
   border-radius: 14px;
@@ -3100,6 +3254,21 @@ body.gallery-open {
 }
 
 @media (max-width: 640px) {
+  .inline-actions .button {
+    max-width: 100%;
+    white-space: normal;
+    text-align: center;
+  }
+
+  .schedule-transition summary {
+    padding: 14px 16px;
+    font-size: 0.96rem;
+  }
+
+  .schedule-transition-body {
+    padding: 16px;
+  }
+
   .table-scroll th,
   .table-scroll td {
     padding: 10px 12px;

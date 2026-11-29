@@ -67,14 +67,15 @@ import {
   treatmentPrograms,
   treatmentSafetyGroups,
   legalPages,
-  priceGroups,
-  priceMeta,
-  scheduleRows,
-  scheduleMeta,
+  activeSchedule,
+  currentPricelist,
+  remaining2026ScheduleRows,
+  transitionalSchedule,
   type ChecklistGroup,
   type DetailGroup,
   type InfoCard,
   type LegalPageContent,
+  type ScheduleRow,
 } from './content';
 import { SanatoriumGallery } from './gallery';
 
@@ -103,7 +104,7 @@ const routeDescriptions: Record<string, string> = {
   '/doctors': 'Врачи и персонал санатория Звездный: как устроено медицинское сопровождение, какие роли есть в команде и какие данные нужны для карточек специалистов.',
   '/stay': 'Проживание, питание и инфраструктура санатория Звездный: распорядок дня, номера, лечебное питание и условия пребывания.',
   '/prepare': 'Подготовка к заезду в санаторий Звездный: документы, санаторно-курортная карта, правила пребывания и практические подсказки для гостей.',
-  '/prices': 'Цены, путевки и график заездов санатория Звездный: прейскурант, платные услуги и официальные документы.',
+  '/prices': 'Цены, путевки и график заездов санатория Звездный на 2027 год: действующий прейскурант 2026 года, платные услуги и официальные документы.',
   '/official': 'Официальная информация санатория Звездный: лицензия, устав, ЕГРЮЛ, реквизиты, права пациента, контролирующие органы и платные услуги.',
   '/news': 'Новости санатория Звездный, объявления, материалы о здоровье, графиках, профилактике и жизни учреждения.',
   '/contacts': 'Контактные данные и адреса Калужского санатория Звездный, а также быстрые ссылки на документы и правила для гостей.',
@@ -952,9 +953,9 @@ function StayPage() {
             {roomNotes.map((item, index) => (
               <InfoTile key={item.title} item={item} style={getDelay(index)} />
             ))}
-            <a className="price-card" href={getHref('/docs/preyskurant-2026.pdf')} target="_blank" rel="noreferrer" data-animate>
+            <a className="price-card" href={getHref(currentPricelist.href)} target="_blank" rel="noreferrer" data-animate>
               <span>PDF</span>
-              <strong>Открыть прейскурант 2026</strong>
+              <strong>{currentPricelist.buttonLabel}</strong>
               <em>стоимость путевок, проживания и услуг</em>
             </a>
           </div>
@@ -1137,12 +1138,17 @@ function PreparePage() {
               ))}
             </div>
             <div className="inline-actions prepare-actions" data-animate>
-              <a className="button button-primary" href={getHref('/docs/grafik-zaezdov-2026.pdf')} target="_blank" rel="noreferrer">
-                График заездов
+              <a className="button button-primary" href={getHref(activeSchedule.href)} target="_blank" rel="noreferrer">
+                {activeSchedule.shortLabel}
               </a>
-              <a className="button button-secondary" href={getHref('/docs/preyskurant-2026.pdf')} target="_blank" rel="noreferrer">
-                Прейскурант
+              <a className="button button-secondary" href={getHref(currentPricelist.href)} target="_blank" rel="noreferrer">
+                {currentPricelist.shortTitle}
               </a>
+              {transitionalSchedule && remaining2026ScheduleRows.length > 0 ? (
+                <a className="button button-secondary" href={getHref(transitionalSchedule.href)} target="_blank" rel="noreferrer">
+                  Заезды до 27.12.2026 (PDF)
+                </a>
+              ) : null}
             </div>
           </div>
         </div>
@@ -1175,21 +1181,20 @@ function PricesPage() {
           </article>
           <article data-animate style={getDelay(1)}>
             <span className="eyebrow">Платные услуги</span>
-            <h2>Прейскурант 2026 и условия оплаты</h2>
+            <h2>{currentPricelist.shortTitle} и условия оплаты</h2>
             <p>
-              Прейскурант 2026 доступен PDF-файлом, а основные позиции уже вынесены ниже в HTML-таблицы
-              для быстрого просмотра.
+              Действующий {currentPricelist.shortTitle.toLowerCase()} доступен PDF-файлом, а основные позиции уже вынесены ниже в HTML-таблицы для быстрого просмотра. Стоимость путёвок и платных услуг на 2027 год будет добавлена отдельно после утверждения нового прейскуранта.
             </p>
             <p>
               Рядом собраны правила предоставления платных услуг, порядок оплаты и сведения о том,
               какие процедуры могут оплачиваться дополнительно.
             </p>
             <div className="inline-actions">
-              <a className="button button-primary" href={getHref('/docs/preyskurant-2026.pdf')} target="_blank" rel="noreferrer">
-                Открыть прейскурант
+              <a className="button button-primary" href={getHref(currentPricelist.href)} target="_blank" rel="noreferrer">
+                {currentPricelist.buttonLabel}
               </a>
-              <a className="button button-secondary" href={getHref('/docs/grafik-zaezdov-2026.pdf')} target="_blank" rel="noreferrer">
-                График заездов
+              <a className="button button-secondary" href={getHref(activeSchedule.href)} target="_blank" rel="noreferrer">
+                {activeSchedule.shortLabel}
               </a>
             </div>
           </article>
@@ -1197,23 +1202,53 @@ function PricesPage() {
       </section>
       <section className="section section-muted">
         <div className="container">
-          <SectionIntro eyebrow="График заездов" title={scheduleMeta.title} text={scheduleMeta.note} />
-          <ScheduleTable />
+          <SectionIntro
+            eyebrow={`График заездов ${activeSchedule.year}`}
+            title={activeSchedule.title}
+            text={activeSchedule.note}
+          />
+          <ScheduleTable rows={activeSchedule.rows} caption={activeSchedule.title} />
           <div className="inline-actions" data-animate>
-            <a className="button button-secondary" href={getHref(scheduleMeta.href)} target="_blank" rel="noreferrer">
-              Официальный график (PDF)
+            <a className="button button-secondary" href={getHref(activeSchedule.href)} target="_blank" rel="noreferrer">
+              Официальный график {activeSchedule.year} (PDF)
             </a>
           </div>
+          {transitionalSchedule && remaining2026ScheduleRows.length > 0 ? (
+            <details className="schedule-transition" data-animate>
+              <summary>
+                Завершающие заезды {transitionalSchedule.year} года (до 27 декабря {transitionalSchedule.year})
+              </summary>
+              <div className="schedule-transition-body">
+                <p className="schedule-transition-note">
+                  {transitionalSchedule.transitionNote ?? transitionalSchedule.note}
+                </p>
+                <ScheduleTable
+                  rows={remaining2026ScheduleRows}
+                  caption={`Оставшиеся заезды ${transitionalSchedule.year} года`}
+                  compact
+                />
+                <div className="inline-actions">
+                  <a className="button button-secondary" href={getHref(transitionalSchedule.href)} target="_blank" rel="noreferrer">
+                    Официальный график {transitionalSchedule.year} (PDF)
+                  </a>
+                </div>
+              </div>
+            </details>
+          ) : null}
         </div>
       </section>
       <section className="section">
         <div className="container">
-          <SectionIntro eyebrow="Прейскурант 2026" title={priceMeta.title} text={priceMeta.approved} />
-          <p className="source-note" data-animate>{priceMeta.note}</p>
+          <SectionIntro
+            eyebrow={currentPricelist.shortTitle}
+            title={currentPricelist.title}
+            text={currentPricelist.approved}
+          />
+          <p className="source-note" data-animate>{currentPricelist.note}</p>
           <PriceTables />
           <div className="inline-actions" data-animate>
-            <a className="button button-primary" href={getHref(priceMeta.href)} target="_blank" rel="noreferrer">
-              Официальный прейскурант (PDF)
+            <a className="button button-primary" href={getHref(currentPricelist.href)} target="_blank" rel="noreferrer">
+              Официальный прейскурант {currentPricelist.year} (PDF)
             </a>
           </div>
         </div>
@@ -1492,17 +1527,18 @@ function formatPrice(value: number) {
 function PriceTables() {
   return (
     <div className="price-tables">
-      {priceGroups.map((group) => (
+      {currentPricelist.groups.map((group) => (
         <article className="price-block" key={group.title} data-animate>
           <h3>{group.title}</h3>
           <div className="table-scroll">
             <table>
+              <caption className="visually-hidden">{group.title}</caption>
               <thead>
                 <tr>
-                  {group.withCode ? <th className="col-code">Код</th> : null}
-                  <th>Наименование</th>
-                  <th className="col-unit">Ед. / период</th>
-                  <th className="col-price">Стоимость</th>
+                  {group.withCode ? <th className="col-code" scope="col">Код</th> : null}
+                  <th scope="col">Наименование</th>
+                  <th className="col-unit" scope="col">Ед. / период</th>
+                  <th className="col-price" scope="col">Стоимость</th>
                 </tr>
               </thead>
               <tbody>
@@ -1526,19 +1562,31 @@ function PriceTables() {
   );
 }
 
-function ScheduleTable() {
+function ScheduleTable({
+  rows,
+  caption,
+  compact = false,
+}: {
+  rows: ScheduleRow[];
+  caption: string;
+  compact?: boolean;
+}) {
   return (
-    <div className="table-scroll schedule-table" data-animate>
+    <div
+      className={compact ? 'table-scroll schedule-table schedule-table-compact' : 'table-scroll schedule-table'}
+      data-animate={compact ? undefined : ''}
+    >
       <table>
+        <caption className="visually-hidden">{caption}</caption>
         <thead>
           <tr>
-            <th>Период заезда</th>
-            <th className="col-days">Дней</th>
-            <th>Категория путёвок</th>
+            <th scope="col">Период заезда</th>
+            <th className="col-days" scope="col">Дней</th>
+            <th scope="col">Категория путёвок</th>
           </tr>
         </thead>
         <tbody>
-          {scheduleRows.map((row) => (
+          {rows.map((row) => (
             <tr key={row.period}>
               <td>{row.period}</td>
               <td className="col-days">{row.days}</td>
