@@ -21,6 +21,7 @@ const requiredFiles = [
   'public/media/gallery/manifest.json',
   'public/docs/preyskurant-2026.pdf',
   'public/docs/grafik-zaezdov-2026.pdf',
+  'public/docs/grafik-zaezdov-2027.pdf',
 ];
 
 for (const file of requiredFiles) {
