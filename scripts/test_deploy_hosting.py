@@ -67,7 +67,7 @@ class FakePanel:
                         self.files[target + path[len(source):]] = content
             else:
                 self.files[target] = self.files[source]
-                if params['move'] == 'on':
+                if params.get('choose_method') == 'move':
                     del self.files[source]
         elif func == 'file.pack':
             buffer = io.BytesIO()
@@ -231,8 +231,9 @@ class DeploySafetyTests(unittest.TestCase):
         self.assertEqual(len(copies), 1)
         self.assertEqual(copies[0]['plid'], stage)
         self.assertTrue(bytes.fromhex(copies[0]['dirlist']).decode().startswith('/star40-stage-'))
-        self.assertEqual(copies[0]['move'], 'on')
-        self.assertEqual(copies[0]['overwrite'], 'on')
+        self.assertEqual(copies[0]['choose_method'], 'move')
+        self.assertEqual(copies[0]['choose_folder'], 'existing_folder')
+        self.assertEqual(copies[0]['task_files'], 'overwrite')
         self.assertEqual(self.backend.live_writes(), [])
         self.assertEqual(self.deployer.listing(stage), {MARKER: 'file'})
 
@@ -243,7 +244,7 @@ class DeploySafetyTests(unittest.TestCase):
         self.deployer._probe_destination = other
         self.assert_no_new_changes(lambda: self.deployer._mutate('file.copyto', {
             'plid': self.deployer._stage, 'elid': 'transfer-probe.bin', 'dirlist': SITE.encode().hex(),
-            'move': 'on', 'overwrite': 'on', 'goto': 'off'}))
+            'choose_method': 'move', 'choose_folder': 'existing_folder', 'task_files': 'overwrite', 'goto': 'off'}))
 
     def test_stage_symlink_stops_cleanup(self):
         stage = self.stage()
@@ -319,7 +320,7 @@ class DeploySafetyTests(unittest.TestCase):
         self.backend.directories.add(self.deployer._backup_directory)
         self.assert_no_new_changes(lambda: self.deployer._mutate('file.copyto', {
             'plid': '/www', 'elid': 'star40.ru', 'dirlist': self.deployer._backup_directory.encode().hex(),
-            'move': 'on', 'overwrite': 'off', 'goto': 'off'}))
+            'choose_method': 'move', 'choose_folder': 'existing_folder', 'task_files': 'not_overwrite', 'goto': 'off'}))
 
     def prepare_dist(self):
         dist = pathlib.Path(self.temporary.name) / 'dist'
@@ -343,7 +344,7 @@ class DeploySafetyTests(unittest.TestCase):
         self.deployer._upload('index.html', b'new')
         self.assert_no_new_changes(lambda: self.deployer._mutate('file.copyto', {
             'plid': self.deployer._stage, 'elid': 'index.html', 'dirlist': SITE.encode().hex(),
-            'move': 'on', 'overwrite': 'on', 'goto': 'off'}))
+            'choose_method': 'move', 'choose_folder': 'existing_folder', 'task_files': 'overwrite', 'goto': 'off'}))
 
     def test_simulated_release_orders_verified_backup_assets_then_html_and_preserves_old_assets(self):
         self.stage()

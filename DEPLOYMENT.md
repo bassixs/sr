@@ -1,10 +1,8 @@
 # Публикация star40.ru и откат
 
-Цель: Reg.ru, https://star40.ru, базовый путь /. GitHub Actions собирает, проверяет и автоматически публикует проект через защищённый Explicit FTPS (`scripts/deploy_ftps.py`); GitHub Pages не используется.
+Цель: Reg.ru, https://star40.ru, базовый путь /. GitHub Actions собирает, проверяет и автоматически публикует проект через ISPmanager HTTPS API (`scripts/deploy_hosting.py`); GitHub Pages не используется.
 
 ## Подключение
-
-Explicit FTPS: `server193.hosting.reg.ru`, порт `21` (`AUTH TLS` + `PROT P` с TLS session reuse, строгая проверка сертификата `*.hosting.reg.ru`), пользователь `u3596090`, корень сайта в FTPS `www/star40.ru`.
 
 HTTPS API ISPmanager: https://server193.hosting.reg.ru:1500/ispmgr, пользователь u3596090. TLS-проверка обязательна. Пароль и auth передавать в POST, не в URL.
 
@@ -16,11 +14,11 @@ CONNECT_HOSTING_PANEL.cmd позволяет проверить чтение ч�
 
 ## Автоматический CI/CD через GitHub Actions
 
-С 30 ноября 2026 стандартная публикация `https://star40.ru` выполняется автоматически при `push` в `main` (а также вручную через `workflow_dispatch`) с помощью `.github/workflows/deploy.yml` и `scripts/deploy_ftps.py`:
+С 30 ноября 2026 стандартная публикация `https://star40.ru` выполняется автоматически при `push` в `main` (а также вручную через `workflow_dispatch`) с помощью `.github/workflows/deploy.yml` и `scripts/deploy_hosting.py`:
 
-- **Сборка и проверки (`check`):** `ubuntu-latest`, Node.js 24, `VITE_BASE_PATH=/`, `test_deploy_*.py` (тесты `deploy_ftps.py` и `deploy_hosting.py`), `scripts/test-schedule-transition.mjs` и `npm run check`. При падении любого шага `deploy` не запускается; на `pull_request` публикация отключена.
-- **Учётные данные:** однократно настроенный секрет репозитория `REGRU_PASSWORD` в GitHub Actions Secrets. Внутри `scripts/deploy_ftps.py` режим `--ci-env` разрешён только при `GITHUB_ACTIONS=true` и непустом `REGRU_PASSWORD`; локальный интерактивный режим через `getpass` сохранён без изменений.
-- **Безопасный инкрементальный выкат (`--skip-if-live-matches`):** до входа на хостинг скрипт проверяет по публичному HTTPS, совпадают ли `index.html`, входные `/assets/*` и `docs/*` с `dist/` (для коммитов без изменения сайта авторизация и запись не выполняются). При отличиях `deploy_ftps.py` устанавливает `AUTH TLS` + `PROT P` (строгая проверка сертификата), определяет корень сайта (обязательны `index.html` и `.htaccess`), фиксирует SHA-256 прежних `index.html` и `.htaccess`, определяет только новые/изменённые допустимые файлы (без dot-файлов), загружает ресурсы строго раньше `index.html` (с предварительной HTTPS-проверкой `/assets/*`), проверяет байты по FTPS и публичному HTTPS, сохраняет прежние `assets/*` и контролирует неизменность `.htaccess`. Вызовы `DELETE` и `RMD` программно заблокированы.
+- **Сборка и проверки (`check`):** `ubuntu-latest`, Node.js 24, `VITE_BASE_PATH=/`, 30 тестов `test_deploy_hosting.py`, `scripts/test-schedule-transition.mjs` и `npm run check`. При падении любого шага `deploy` не запускается; на `pull_request` публикация отключена.
+- **Учётные данные:** однократно настроенный секрет репозитория `REGRU_PASSWORD` в GitHub Actions Secrets. Внутри `scripts/deploy_hosting.py` режим `--ci-env` разрешён только при `GITHUB_ACTIONS=true` и непустом `REGRU_PASSWORD`; локальный интерактивный режим через `getpass` сохранён без изменений.
+- **Инкрементальный безопасный выкат (`--auto-diff`, `--skip-if-live-matches`):** до входа на хостинг скрипт проверяет по публичному HTTPS, совпадают ли `index.html`, входные `/assets/*` и `docs/*` с `dist/` (для коммитов без изменения сайта авторизация и запись не выполняются); при отличиях скрипт создаёт проверенный полный архив `before-release.tgz` на сервере (без выгрузки архива в публичные артефакты GitHub Actions), загружает только новые/изменённые допустимые файлы (сначала ресурсы, затем `index.html`) и очищает свой staging.
 - **Пост-релизная дымовая проверка (`Post-deploy HTTPS smoke verification`):** сверка SHA-256 `https://star40.ru/index.html` с `dist/index.html`, HTTP 200 по ключевым маршрутам (`/`, `/prices`, `/prepare`, `/official`, `/stay`) и `application/pdf` для `grafik-zaezdov-2027.pdf`, `grafik-zaezdov-2026.pdf`, `preyskurant-2026.pdf`.
 
 ## Обязательный инструмент следующих публикаций
@@ -48,8 +46,8 @@ CONNECT_HOSTING_PANEL.cmd позволяет проверить чтение ч�
 2. file.new, filetype=1 — отдельный каталог вне публичного корня.
 3. Загрузка: multipart POST на /mancgi/upload, поля mgrname=ispmgr, func=file.upload, type=data, plid, sok=ok; файловое поле filename. Загружать сначала в непубличный staging, скачивать обратно и сравнивать SHA-256 со сборкой.
 4. file.unixattr с dname переименовывает, но отказывает при существующем имени. Не удалять действующий index.html ради переименования.
-5. file.copyto поддерживает move=on и overwrite=on; dirlist — hex UTF-8 пути назначения из формы панели. На тестовых файлах проверены замена содержимого и исчезновение исходного файла. Это использовано для переключения HTML из staging на том же аккаунте. Внутреннюю реализацию системного rename панель не раскрывает; после операции проверены доступность сайта и точные байты.
-6. Резервная копия: через file.copyto скопировать star40.ru из /www в отдельный непубличный каталог выпуска, move=off, overwrite=off. Затем вызвать file.pack для этой копии из каталога выпуска: filetype=tgz, remove_files=off, arcname=star40-before-release (простое имя без пути и расширения). Панель сама добавляет .tgz. В октябрьском выпуске пути в arcname приводили к arc_error; архивирование копии рядом с ней прошло успешно. Скачать архив и полностью прочитать его, проверив .htaccess и index.html по SHA-256.
+5. `file.copyto` в актуальной форме ISPmanager использует `choose_method=copy|move`, `choose_folder=existing_folder`, `task_files=overwrite|not_overwrite|duplicate` и `dirlist` (hex UTF-8 пути назначения). С 30.11.2026 `deploy_hosting.py` передаёт эти актуальные параметры (при копировании бэкапа — `choose_method=copy`, `task_files=not_overwrite`; при переносе из staging и публикации — `choose_method=move`, `task_files=overwrite`), с ожиданием завершения асинхронных задач и проверкой точных байтов.
+6. Резервная копия: через `file.copyto` скопировать `star40.ru` из `/www` в отдельный непубличный каталог выпуска (`choose_method=copy`, `choose_folder=existing_folder`, `task_files=not_overwrite`). Затем вызвать `file.pack` для этой копии из каталога выпуска: `filetype=tgz`, `remove_files=off`, `arcname=before-release` (простое имя без пути и расширения). Панель сама добавляет `.tgz`. Скачать архив и полностью прочитать его, проверив `.htaccess` и `index.html` по SHA-256.
 7. file.delete — немедленное действие, а не форма: **не вызывать для просмотра или с out=devel**. Выполнять только с точными именами собственных тестовых файлов/пустого staging после проверки содержимого. Старые assets, index.html и служебные файлы хостинга не удалять.
 
 Проверено 20 сентября 2026: загрузка, чтение, переименование, перемещение с заменой, архивирование, удаление собственных тестов. Это история параметров API; следующие выпуски выполнять только через защищённый инструмент выше. Временные сессии и секреты не входят в Git.

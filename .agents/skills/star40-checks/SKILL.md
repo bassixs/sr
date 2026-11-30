@@ -76,12 +76,11 @@ node scripts/test-schedule-transition.mjs
 ## 4. Проверка защиты публикации (без сети и без паролей)
 
 ```powershell
-python -B -m unittest discover -s scripts -p 'test_deploy_*.py' -v
-python scripts/deploy_ftps.py --help
+python -B -m unittest discover -s scripts -p 'test_deploy_hosting.py' -v
 python scripts/deploy_hosting.py --help
 ```
 
-Ожидаемый результат: все тесты в `test_deploy_ftps.py` (8 тестов) и `test_deploy_hosting.py` (30 тестов) проходят со статусом `OK`, а `--help` завершается с кодом `0` без сетевых вызовов.
+Ожидаемый результат: все 30 тестов `DeploySafetyTests` проходят со статусом `OK`, а `--help` завершается с кодом `0` без сетевых вызовов.
 
 ## 5. Локальная браузерная проверка (для UI/маршрутных задач)
 

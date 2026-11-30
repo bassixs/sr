@@ -258,7 +258,9 @@ class Deployer:
             if parent == '/www' and params['elid'] == 'star40.ru':
                 require(destination == self._backup_directory
                         and BACKUP_PATTERN.fullmatch(destination)
-                        and params['move'] == 'off' and params['overwrite'] == 'off',
+                        and params.get('choose_method') == 'copy'
+                        and params.get('choose_folder') == 'existing_folder'
+                        and params.get('task_files') == 'not_overwrite',
                         'Live files may only be copied to a new backup, never moved')
                 require(self.listing(destination) == {}, 'Backup directory is not empty')
             elif self._probe_destination is not None and destination == self._probe_destination._stage:
@@ -268,7 +270,9 @@ class Deployer:
                 other._stage_identity()
                 require(parent == self._stage and not is_public(destination), 'Unsafe probe source/destination')
                 require(params['elid'] == 'transfer-probe.bin'
-                        and params['move'] == 'on' and params['overwrite'] == 'on', 'Unsafe probe operation')
+                        and params.get('choose_method') == 'move'
+                        and params.get('choose_folder') == 'existing_folder'
+                        and params.get('task_files') == 'overwrite', 'Unsafe probe operation')
                 for owner in (self, other):
                     require(owner.listing(owner._stage).get(params['elid']) in REGULAR_TYPES
                             and digest(owner.download(owner._stage, params['elid']))
@@ -279,7 +283,9 @@ class Deployer:
                 target = child(destination, params['elid'])
                 require(target in self._plan and self._plan[target]['staged'] == params['elid'],
                         'Unplanned live write')
-                require(params['move'] == 'on' and params['overwrite'] == 'on', 'Invalid publication operation')
+                require(params.get('choose_method') == 'move'
+                        and params.get('choose_folder') == 'existing_folder'
+                        and params.get('task_files') == 'overwrite', 'Invalid publication operation')
                 self._backup_valid()
                 require(self.listing(parent).get(params['elid']) in REGULAR_TYPES,
                         'Staged publication source is a link or directory')
@@ -353,7 +359,8 @@ class Deployer:
         try:
             doc = self._mutate('file.copyto', {'plid': self._stage, 'elid': 'transfer-probe.bin',
                                                'dirlist': other._stage.encode().hex(),
-                                               'move': 'on', 'overwrite': 'on', 'goto': 'off'})
+                                               'choose_method': 'move', 'choose_folder': 'existing_folder',
+                                               'task_files': 'overwrite', 'goto': 'off'})
             if not _poll_until(lambda: 'transfer-probe.bin' not in self.listing(self._stage)):
                 target_matched = other.download(other._stage, 'transfer-probe.bin') == data
                 tags = [elem.tag for elem in doc]
@@ -392,7 +399,8 @@ class Deployer:
         self._mode('/', self._backup_directory[1:], '700')
         self._mutate('file.copyto', {'plid': '/www', 'elid': 'star40.ru',
                                     'dirlist': self._backup_directory.encode().hex(),
-                                    'move': 'off', 'overwrite': 'off', 'goto': 'off'})
+                                    'choose_method': 'copy', 'choose_folder': 'existing_folder',
+                                    'task_files': 'not_overwrite', 'goto': 'off'})
         self._mutate('file.pack', {'plid': self._backup_directory, 'elid': 'star40.ru',
                                   'filetype': 'tgz', 'arcname': 'before-release', 'remove_files': 'off'})
         self._mode(self._backup_directory, 'before-release.tgz', '600')
@@ -445,7 +453,8 @@ class Deployer:
                     require(public_download(resource) == expected, 'HTML resource not yet available')
             self._mutate('file.copyto', {'plid': self._stage, 'elid': name,
                                         'dirlist': str(pathlib.PurePosixPath(target).parent).encode().hex(),
-                                        'move': 'on', 'overwrite': 'on', 'goto': 'off'})
+                                        'choose_method': 'move', 'choose_folder': 'existing_folder',
+                                        'task_files': 'overwrite', 'goto': 'off'})
             del self._owned_files[name]
             parent_dir = str(pathlib.PurePosixPath(target).parent)
             require(_poll_until(lambda: self.download(parent_dir, name) == content),
