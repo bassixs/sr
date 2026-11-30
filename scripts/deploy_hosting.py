@@ -9,6 +9,7 @@ import getpass
 import hashlib
 import io
 import json
+import os
 import pathlib
 import re
 import secrets
@@ -27,6 +28,8 @@ STAGE_PATTERN = re.compile(r'/star40-stage-[0-9a-f]{32}\Z')
 BACKUP_PATTERN = re.compile(r'/star40-backup-[0-9a-f]{32}\Z')
 # Observed ISPmanager classifications: PDFs are "pdf", .tgz archives are "gzip".
 REGULAR_TYPES = {'file', 'image', 'archive', 'pdf', 'gzip'}
+ALLOWED_EXTENSIONS = ('.html', '.js', '.css', '.png', '.svg', '.webp', '.jpg',
+                      '.jpeg', '.woff2', '.pdf', '.doc', '.docx', '.xml', '.txt', '.zip')
 
 
 class SafetyError(RuntimeError):
@@ -86,10 +89,16 @@ class PanelTransport:
             return response.read()
 
     @classmethod
-    def login(cls):
+    def login(cls, ci_env=False):
         client = cls(None)
-        require(sys.stdin.isatty(), 'Hidden password input requires an interactive console')
-        password = getpass.getpass('Reg.ru password (hidden): ')
+        if ci_env:
+            require(os.environ.get('GITHUB_ACTIONS') == 'true',
+                    'CI environment auth is only permitted inside GitHub Actions')
+            password = os.environ.get('REGRU_PASSWORD', '')
+            require(bool(password), 'REGRU_PASSWORD environment secret is missing or empty')
+        else:
+            require(sys.stdin.isatty(), 'Hidden password input requires an interactive console')
+            password = getpass.getpass('Reg.ru password (hidden): ')
         try:
             data = urllib.parse.urlencode({'func': 'auth', 'username': 'u3596090',
                                            'password': password, 'out': 'xml'}).encode()
@@ -407,8 +416,7 @@ class Deployer:
             local = (dist / path).resolve()
             require(local.is_relative_to(dist) and local.is_file(), 'File must come from dist')
             require(not pathlib.PurePosixPath(path).name.startswith('.') and
-                    local.suffix.lower() in ('.html', '.js', '.css', '.png', '.svg', '.webp', '.jpg',
-                                             '.jpeg', '.woff2', '.pdf', '.doc', '.docx', '.xml', '.txt', '.zip'),
+                    local.suffix.lower() in ALLOWED_EXTENSIONS,
                     'Source, secret or unsupported file refused')
             # Flat staging names prevent recursive cleanup and ambiguous ownership.
             name = filename(local.name)
@@ -459,24 +467,86 @@ def public_download(path):
         return response.read()
 
 
+def plan_auto_diff(dist, backup_files):
+    """Select only new or changed allowed dist files compared to the verified server backup."""
+    dist_path = pathlib.Path(dist).resolve()
+    require(dist_path.is_dir(), 'Dist directory does not exist')
+    targets = []
+    for local in sorted((p for p in dist_path.rglob('*') if p.is_file()),
+                        key=lambda p: p.relative_to(dist_path).as_posix()):
+        if local.name.startswith('.') or local.suffix.lower() not in ALLOWED_EXTENSIONS:
+            continue
+        rel = local.relative_to(dist_path).as_posix()
+        if backup_files.get(rel) != digest(local.read_bytes()):
+            targets.append(rel)
+    return targets
+
+
+def live_site_matches(dist):
+    """Check via read-only public HTTPS whether index.html, entry assets and docs already match dist."""
+    dist_path = pathlib.Path(dist).resolve()
+    index_path = dist_path / 'index.html'
+    if not index_path.is_file():
+        return False
+    try:
+        index_html = index_path.read_text(encoding='utf-8')
+        candidates = ['index.html']
+        for asset in re.findall(r'(?:src|href)="(/assets/[^"?#]+)"', index_html):
+            rel = asset[1:]
+            if rel not in candidates:
+                candidates.append(rel)
+        docs_dir = dist_path / 'docs'
+        if docs_dir.is_dir():
+            for doc in sorted((p for p in docs_dir.rglob('*') if p.is_file()),
+                              key=lambda p: p.relative_to(dist_path).as_posix()):
+                if not doc.name.startswith('.') and doc.suffix.lower() in ALLOWED_EXTENSIONS:
+                    candidates.append(doc.relative_to(dist_path).as_posix())
+        for rel in candidates:
+            local = dist_path / rel
+            if not local.is_file() or public_download('/' + rel) != local.read_bytes():
+                return False
+        return True
+    except Exception:
+        return False
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--publish', action='store_true', help='Perform an explicitly authorized release')
     parser.add_argument('--dist', default='dist')
     parser.add_argument('--file', action='append', default=[], help='Exact relative dist file; repeat as needed')
+    parser.add_argument('--auto-diff', action='store_true',
+                        help='Compute changed/new dist files against the verified server backup')
+    parser.add_argument('--ci-env', action='store_true',
+                        help='Read REGRU_PASSWORD from environment inside GitHub Actions only')
+    parser.add_argument('--skip-if-live-matches', action='store_true',
+                        help='Exit 0 without panel login when public HTTPS bytes already match dist')
     parser.add_argument('--state-dir', required=True, help='New local backup directory outside Git')
     args = parser.parse_args()
     require(args.publish, 'No action: --publish was not supplied')
-    require(args.file, 'No action: explicit --file list required')
+    require(bool(args.file) != bool(args.auto_diff), 'Provide either explicit --file list or --auto-diff')
     require(not pathlib.Path(args.state_dir).exists(), 'Use a new local release directory')
-    deployer = Deployer(PanelTransport.login(), args.state_dir, progress=print)
+    if args.skip_if_live_matches and live_site_matches(args.dist):
+        print('Live site already matches dist; skipping backup and publication.')
+        return
+    deployer = Deployer(PanelTransport.login(ci_env=args.ci_env), args.state_dir, progress=print)
     deployer.create_stage()
     print('Owned temporary stage:', deployer._stage)
     deployer.probe()
     print('Non-public upload/read/overwrite/move probe verified')
     backup = deployer.backup()
     print('Verified backup:', ACCOUNT + backup['directory'] + '/before-release.tgz')
-    deployer.publish(args.dist, args.file)
+    print('Backup archive SHA-256:', backup['archiveSha256'])
+    print('Backup files count:', len(backup['files']))
+    print('Previous index.html SHA-256:', backup['files'].get('index.html', 'missing'))
+    print('Server .htaccess SHA-256:', backup['files'].get('.htaccess', 'missing'))
+    targets = plan_auto_diff(args.dist, backup['files']) if args.auto_diff else args.file
+    if not targets:
+        print('No changed files to publish after backup verification.')
+        deployer.cleanup()
+        return
+    print('Publishing files:', ', '.join(targets))
+    deployer.publish(args.dist, targets)
     deployer.cleanup()
     print('Publication bytes verified; perform the requested browser checks separately.')
 

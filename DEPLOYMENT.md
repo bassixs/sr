@@ -1,6 +1,6 @@
 # Публикация star40.ru и откат
 
-Цель: Reg.ru, https://star40.ru, базовый путь /. GitHub Actions только проверяет проект; GitHub Pages больше не публикует сайт.
+Цель: Reg.ru, https://star40.ru, базовый путь /. GitHub Actions собирает, проверяет и автоматически публикует проект через ISPmanager HTTPS API; GitHub Pages не используется.
 
 ## Подключение
 
@@ -11,6 +11,15 @@ HTTPS API ISPmanager: https://server193.hosting.reg.ru:1500/ispmgr, пользо
 SSH/SFTP: server193.hosting.reg.ru, 31.31.196.172, порт 22. С компьютера пока тайм-аут. Подтверждённый ED25519: SHA256:T1OJXU1Kj1l/zJyoqbD957TTKmGgtelLGujOlvR0XEU.
 
 CONNECT_HOSTING_PANEL.cmd позволяет проверить чтение через скрытое поле пароля. CHECK_HOSTING.cmd — SSH после восстановления доступности порта. .hosting.local.json исключён из Git и предназначен только для параметров, без пароля. Не записывать секреты в VITE_*, публичные файлы или журнал; не извлекать их из истории команд.
+
+## Автоматический CI/CD через GitHub Actions
+
+С 30 ноября 2026 стандартная публикация `https://star40.ru` выполняется автоматически при `push` в `main` (а также вручную через `workflow_dispatch`) с помощью `.github/workflows/deploy.yml` и `scripts/deploy_hosting.py`:
+
+- **Сборка и проверки (`check`):** `ubuntu-latest`, Node.js 24, `VITE_BASE_PATH=/`, `test_deploy_hosting.py`, `scripts/test-schedule-transition.mjs` и `npm run check`. При падении любого шага `deploy` не запускается; на `pull_request` публикация отключена.
+- **Учётные данные:** однократно настроенный секрет репозитория `REGRU_PASSWORD` в GitHub Actions Secrets. Внутри `scripts/deploy_hosting.py` режим `--ci-env` разрешён только при `GITHUB_ACTIONS=true` и непустом `REGRU_PASSWORD`; локальный интерактивный режим через `getpass` сохранён без изменений.
+- **Инкрементальный безопасный выкат (`--auto-diff`, `--skip-if-live-matches`):** до входа на хостинг скрипт проверяет по публичному HTTPS, совпадают ли `index.html`, входные `/assets/*` и `docs/*` с `dist/` (для коммитов без изменения сайта авторизация и запись не выполняются); при отличиях скрипт создаёт проверенный полный архив `before-release.tgz` на сервере (без выгрузки архива в публичные артефакты GitHub Actions), загружает только новые/изменённые допустимые файлы (сначала ресурсы, затем `index.html`) и очищает свой staging.
+- **Пост-релизная дымовая проверка (`Post-deploy HTTPS smoke verification`):** сверка SHA-256 `https://star40.ru/index.html` с `dist/index.html`, HTTP 200 по ключевым маршрутам (`/`, `/prices`, `/prepare`, `/official`, `/stay`) и `application/pdf` для `grafik-zaezdov-2027.pdf`, `grafik-zaezdov-2026.pdf`, `preyskurant-2026.pdf`.
 
 ## Обязательный инструмент следующих публикаций
 
@@ -27,7 +36,7 @@ CONNECT_HOSTING_PANEL.cmd позволяет проверить чтение ч�
 
 Справка без подключения: `python scripts/deploy_hosting.py --help`. Для отдельно разрешённого будущего выпуска передать `--publish`, `--dist dist`, повторяемые `--file <точный относительный файл>` и `--state-dir <новый локальный каталог вне Git>`. Без --publish или списка файлов инструмент не авторизуется. Проверки сборки выполняются до запуска инструмента, визуальная проверка опубликованного сайта — после.
 
-Локальные тесты без сети и паролей: `python -B -m unittest discover -s scripts -p 'test_deploy_hosting.py' -v`. Те же 24 теста запускаются в GitHub Actions. Смоделированы опасные вызовы, обходы пути, ссылки, неизвестные/изменённые файлы, сбой загрузки, неполный/повреждённый архив, чужие изменения и порядок «копия → ресурсы → HTML». Отдельно проверены staging-перемещение с заменой, запрет перенаправить этот эксперимент в публичный каталог и бинарное копирование обычных файлов категорий `pdf` и `gzip` (фактическая классификация ISPmanager). Для диагностики выводятся только этапы и число прочитанных файлов, без данных авторизации.
+Локальные тесты без сети и паролей: `python -B -m unittest discover -s scripts -p 'test_deploy_hosting.py' -v`. Те же 29 тестов запускаются в GitHub Actions. Смоделированы опасные вызовы, обходы пути, ссылки, неизвестные/изменённые файлы, сбой загрузки, неполный/повреждённый архив, чужие изменения, порядок «копия → ресурсы → HTML», а также режимы `--ci-env`, `--auto-diff` и `--skip-if-live-matches`. Отдельно проверены staging-перемещение с заменой, запрет перенаправить этот эксперимент в публичный каталог и бинарное копирование обычных файлов категорий `pdf` и `gzip` (фактическая классификация ISPmanager). Для диагностики выводятся только этапы и число прочитанных файлов, без данных авторизации.
 
 ## Проверенный механизм HTTPS-публикации
 
@@ -92,7 +101,7 @@ CONNECT_HOSTING_PANEL.cmd позволяет проверить чтение ч�
 Серверный архив: /var/www/u3596090/data/star40-release-20260920-9f41/star40-before-release.tgz.
 В панели: /star40-release-20260920-9f41/star40-before-release.tgz.
 
-Локальная копия: C:/Users/User/AppData/Local/star40/backups/20260920-9f41/star40-before-release.tgz.
+Локальная копия: %LOCALAPPDATA%/star40/backups/20260920-9f41/star40-before-release.tgz.
 
 Размер: 44 320 823 байта. SHA-256: cc0262e6c506d884a3947a0293ecd3ffb897d937c09ebd434f33f55d89e08064. Полностью прочитаны 342 файла, включая .htaccess, index, документы и assets. Рядом с локальным архивом сохранены backup-manifest.json, release-comparison.json и live-http-verification.json. Права серверного каталога копии — 700, архива — 600.
 

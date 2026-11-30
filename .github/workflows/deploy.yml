@@ -1,4 +1,4 @@
-name: Check site
+name: CI/CD star40.ru
 
 on:
   push:
@@ -8,16 +8,21 @@ on:
     branches:
       - main
   workflow_dispatch:
+    inputs:
+      force_deploy:
+        description: Force deploy even if live site matches dist
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: read
 
-concurrency:
-  group: check-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
-
 jobs:
   check:
+    concurrency:
+      group: check-${{ github.workflow }}-${{ github.ref }}
+      cancel-in-progress: true
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
@@ -38,5 +43,87 @@ jobs:
       - name: Check deployment safety (no network)
         run: python3 -B -m unittest discover -s scripts -p 'test_deploy_hosting.py' -v
 
+      - name: Check schedule transition logic
+        run: node scripts/test-schedule-transition.mjs
+
       - name: Check and build
         run: npm run check
+
+      - name: Upload dist artifact
+        if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v4
+        with:
+          name: site-dist
+          path: dist
+          retention-days: 1
+
+  deploy:
+    needs: check
+    if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    concurrency:
+      group: deploy-star40-production
+      cancel-in-progress: false
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download dist artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: site-dist
+          path: dist
+
+      - name: Deploy to Reg.ru
+        env:
+          REGRU_PASSWORD: ${{ secrets.REGRU_PASSWORD }}
+          FORCE_DEPLOY: ${{ inputs.force_deploy }}
+        run: |
+          if [ -z "$REGRU_PASSWORD" ]; then
+            echo "::error::Secret REGRU_PASSWORD is not configured in Settings -> Secrets and variables -> Actions"
+            exit 1
+          fi
+          ARGS=(
+            --publish
+            --ci-env
+            --auto-diff
+            --dist dist
+            --state-dir "${RUNNER_TEMP}/star40-release-${GITHUB_RUN_ID}"
+          )
+          if [ "${FORCE_DEPLOY}" != "true" ]; then
+            ARGS+=(--skip-if-live-matches)
+          fi
+          python3 scripts/deploy_hosting.py "${ARGS[@]}"
+
+      - name: Post-deploy HTTPS smoke verification
+        run: |
+          python3 - <<'EOF'
+          import hashlib, pathlib, ssl, urllib.request
+
+          ctx = ssl.create_default_context()
+          expected_index = hashlib.sha256(pathlib.Path('dist/index.html').read_bytes()).hexdigest()
+
+          def fetch(path):
+              req = urllib.request.Request('https://star40.ru' + path, method='GET')
+              with urllib.request.urlopen(req, context=ctx, timeout=30) as resp:
+                  return resp.status, resp.headers.get('Content-Type', ''), resp.read()
+
+          status, ctype, body = fetch('/index.html')
+          assert status == 200, f'/index.html status {status}'
+          actual_index = hashlib.sha256(body).hexdigest()
+          assert actual_index == expected_index, f'index.html mismatch: {actual_index} != {expected_index}'
+          print(f'OK /index.html sha256={actual_index}')
+
+          for route in ['/', '/prices', '/prepare', '/official', '/stay']:
+              status, ctype, _ = fetch(route)
+              assert status == 200, f'{route} status {status}'
+              print(f'OK {route} status={status} type={ctype}')
+
+          for doc in ['/docs/grafik-zaezdov-2027.pdf', '/docs/grafik-zaezdov-2026.pdf', '/docs/preyskurant-2026.pdf']:
+              status, ctype, doc_body = fetch(doc)
+              assert status == 200, f'{doc} status {status}'
+              assert 'application/pdf' in ctype.lower(), f'{doc} unexpected Content-Type {ctype}'
+              assert doc_body.startswith(b'%PDF-'), f'{doc} invalid PDF header'
+              print(f'OK {doc} status={status} bytes={len(doc_body)}')
+          EOF

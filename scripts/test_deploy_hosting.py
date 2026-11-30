@@ -1,6 +1,7 @@
 """Safety regression tests. In-memory server only; no network or credentials."""
 
 import io
+import os
 import pathlib
 import tarfile
 import tempfile
@@ -8,7 +9,19 @@ import unittest
 from unittest.mock import patch
 import xml.etree.ElementTree as ET
 
-from deploy_hosting import ACCOUNT, Deployer, MARKER, SITE, PanelTransport, SafetyError, child, digest, main
+from deploy_hosting import (
+    ACCOUNT,
+    Deployer,
+    MARKER,
+    SITE,
+    PanelTransport,
+    SafetyError,
+    child,
+    digest,
+    live_site_matches,
+    main,
+    plan_auto_diff,
+)
 
 
 class FakePanel:
@@ -366,6 +379,67 @@ class DeploySafetyTests(unittest.TestCase):
                              ('file.pack', {'plid': SITE, 'elid': 'index.html'})]:
             with self.subTest(func=func):
                 self.assert_no_new_changes(lambda: self.deployer._mutate(func, params, b'test'))
+
+    def test_ci_env_login_refused_outside_github_actions(self):
+        with patch.dict(os.environ, {'GITHUB_ACTIONS': '', 'REGRU_PASSWORD': 'secret'}, clear=False):
+            with self.assertRaises(SafetyError):
+                PanelTransport.login(ci_env=True)
+        with patch.dict(os.environ, {'GITHUB_ACTIONS': 'true', 'REGRU_PASSWORD': ''}, clear=False):
+            with self.assertRaises(SafetyError):
+                PanelTransport.login(ci_env=True)
+
+    def test_ci_env_login_authenticates_inside_github_actions(self):
+        with patch.dict(os.environ, {'GITHUB_ACTIONS': 'true', 'REGRU_PASSWORD': 'secret'}, clear=False), \
+                patch.object(PanelTransport, '_post', return_value=b'<doc><auth id="tok"/></doc>') as post, \
+                patch('getpass.getpass') as prompt:
+            client = PanelTransport.login(ci_env=True)
+        self.assertEqual(client._token, 'tok')
+        prompt.assert_not_called()
+        post.assert_called_once()
+
+    def test_plan_auto_diff_selects_only_new_and_changed_allowed_files(self):
+        dist = self.prepare_dist()
+        (dist / '.htaccess').write_bytes(b'rules')
+        (dist / 'manifest.json').write_bytes(b'{}')
+        (dist / 'docs').mkdir()
+        (dist / 'docs/new.pdf').write_bytes(b'%PDF-1.7\n')
+        backup_files = {
+            'assets/style.css': digest(b'old CSS'),
+            'assets/new.js': digest(b'older JS'),
+        }
+        self.assertEqual(
+            plan_auto_diff(dist, backup_files),
+            ['assets/new.js', 'docs/new.pdf', 'index.html'],
+        )
+
+    def test_skip_if_live_matches_never_authenticates(self):
+        dist = self.prepare_dist()
+        with patch('sys.argv', [
+            'deploy_hosting.py', '--publish', '--ci-env', '--auto-diff',
+            '--skip-if-live-matches', '--dist', str(dist),
+            '--state-dir', self.temporary.name + '/new-state',
+        ]), patch('deploy_hosting.live_site_matches', return_value=True), \
+                patch('deploy_hosting.PanelTransport.login') as login:
+            main()
+        login.assert_not_called()
+
+    def test_auto_diff_release_publishes_only_changes_in_safe_order(self):
+        self.stage()
+        self.deployer.probe()
+        backup = self.deployer.backup()
+        archive_index = next(i for i, (f, _) in enumerate(self.backend.calls) if f == 'file.pack')
+        dist = self.prepare_dist()
+        targets = plan_auto_diff(dist, backup['files'])
+        self.assertEqual(targets, ['assets/new.js', 'index.html'])
+        with patch('deploy_hosting.public_download', side_effect=lambda p: self.backend.files[SITE + p]):
+            self.deployer.publish(dist, targets)
+        writes = self.backend.live_writes()
+        self.assertEqual([p['elid'] for _, p in writes], ['new.js', 'index.html'])
+        self.assertTrue(all(i > archive_index for i, call in enumerate(self.backend.calls) if call in writes))
+        self.assertIn(SITE + '/assets/old.js', self.backend.files)
+        self.assertIn(SITE + '/.htaccess', self.backend.files)
+        self.deployer.cleanup()
+        self.assertFalse(any(f == 'file.delete' and p['plid'].startswith(SITE) for f, p in self.backend.calls))
 
 
 if __name__ == '__main__':
