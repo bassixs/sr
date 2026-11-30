@@ -519,6 +519,7 @@ function Header({ activePath, accessible, onToggleAccessible, onNavigate }: Head
   const [mobileExpanded, setMobileExpanded] = useState<Record<string, boolean>>({});
   const headerRef = useRef<HTMLElement | null>(null);
   const triggerRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const menuToggleRef = useRef<HTMLButtonElement | null>(null);
 
   useEffect(() => {
     setOpenDropdown(null);
@@ -539,6 +540,7 @@ function Header({ activePath, accessible, onToggleAccessible, onNavigate }: Head
           trigger?.focus();
         } else if (menuOpen) {
           setMenuOpen(false);
+          menuToggleRef.current?.focus();
         }
       }
     };
@@ -672,10 +674,14 @@ function Header({ activePath, accessible, onToggleAccessible, onNavigate }: Head
               type="button"
               onClick={onToggleAccessible}
               aria-pressed={accessible}
+              aria-label={accessible ? 'Обычная версия сайта' : 'Версия для слабовидящих'}
+              title={accessible ? 'Обычная версия сайта' : 'Версия для слабовидящих'}
             >
-              {accessible ? 'Обычная' : 'Слабовидящим'}
+              <span className="a11y-mobile-full">{accessible ? 'Обычная' : 'Слабовидящим'}</span>
+              <span className="a11y-mobile-short" aria-hidden="true">Аа</span>
             </button>
             <button
+              ref={menuToggleRef}
               className="menu-toggle"
               type="button"
               aria-expanded={menuOpen}
@@ -2207,6 +2213,7 @@ function LegalPage({
       />
       <section className="section">
         <div className="container legal-body">
+          <h2 className="visually-hidden">Ключевые сведения</h2>
           <div className="legal-fact-grid">
             {content.facts.map((item, index) => (
               <InfoTile key={item.title} item={item} style={getDelay(index)} />

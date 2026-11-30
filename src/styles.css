@@ -137,7 +137,7 @@ h3 {
 }
 
 [id] {
-  scroll-margin-top: 108px;
+  scroll-margin-top: 136px;
 }
 
 .container {
@@ -430,6 +430,11 @@ main:focus:not(:focus-visible) {
   display: none;
   align-items: center;
   gap: 8px;
+  flex: 0 0 auto;
+}
+
+.a11y-mobile-short {
+  display: none;
 }
 
 .mobile-drawer {
@@ -1945,6 +1950,10 @@ main:focus:not(:focus-visible) {
    ========================================================================== */
 
 @media (max-width: 1040px) {
+  [id] {
+    scroll-margin-top: 24px;
+  }
+
   .site-header,
   .reference-sidebar {
     position: static;
@@ -2102,17 +2111,60 @@ main:focus:not(:focus-visible) {
   }
 }
 
-@media (max-width: 480px) {
+@media (max-width: 640px) {
+  .header-main-inner {
+    gap: 8px;
+  }
+
+  .brand {
+    gap: 6px;
+    padding: 4px 0;
+    min-width: 0;
+  }
+
+  .brand-mark {
+    width: 34px;
+    height: 34px;
+    flex: 0 0 34px;
+  }
+
+  .brand strong {
+    font-size: 0.95rem;
+  }
+
   .brand small {
     display: none;
   }
 
-  .a11y-toggle-mobile,
-  .menu-toggle {
-    padding: 8px 10px;
-    font-size: 0.8125rem;
+  .mobile-header-actions {
+    gap: 6px;
   }
 
+  .a11y-mobile-full {
+    display: none;
+  }
+
+  .a11y-mobile-short {
+    display: inline;
+  }
+
+  .a11y-toggle-mobile {
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0 10px;
+    justify-content: center;
+    font-size: 0.875rem;
+  }
+
+  .menu-toggle {
+    min-height: 44px;
+    padding: 0 10px;
+    gap: 5px;
+    font-size: 0.875rem;
+  }
+}
+
+@media (max-width: 480px) {
   .hero-actions .button,
   .page-header-actions .button,
   .inline-actions .button,
