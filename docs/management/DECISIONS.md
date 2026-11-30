@@ -11,8 +11,8 @@
 
 ## ADR-002 — Статический хостинг Reg.ru и защищённый публикатор
 - **Статус:** Принято (действует; в части CI/CD-публикации актуализировано решением `ADR-007`).
-- **Суть:** Сборка выполняется с `VITE_BASE_PATH=/` на Node.js 24. GitHub Actions (`.github/workflows/deploy.yml`) выполняет проверки, сборку и автоматическую публикацию на Reg.ru (ISPmanager HTTPS API) исключительно через `scripts/deploy_hosting.py` после одобрения владельца проекта и настройки секрета `REGRU_PASSWORD`.
-- **Защита:** Прямые ручные изменяющие API-запросы и `file.delete` в `/www/star40.ru` запрещены; обязательна полная проверенная копия до записи рабочих файлов и порядок «ресурсы → `index.html`».
+- **Суть:** Сборка выполняется с `VITE_BASE_PATH=/` на Node.js 24. GitHub Actions (`.github/workflows/deploy.yml`) выполняет проверки, сборку и автоматическую публикацию на Reg.ru через Explicit FTPS (`scripts/deploy_ftps.py`) при наличии секрета `REGRU_PASSWORD` и одобрения владельца проекта.
+- **Защита:** Прямые ручные изменяющие API-запросы, вызовы `DELETE`/`RMD` и `file.delete` в `/www/star40.ru` запрещены; соблюдаются строгий TLS, сохранение старых `assets/*` и `.htaccess` и порядок «ресурсы → `index.html`».
 
 ## ADR-003 — Гибридная 5-ролевая архитектура и проектная память в Git
 - **Статус:** Принято (решение CTO по `STAR-INIT-03` / `STAR-INIT-04`).
@@ -33,12 +33,12 @@
 - **Статус:** Принято (`STAR-INIT-04`).
 - **Суть:** Все делегирования и отчёты строятся по схеме `TASK_ASSIGNMENT` ↔ `TASK_REPORT` с проверкой `base_commit`, привязкой к проверяемым артефактам/патчам, лимитом `max_rounds`, идемпотентностью завершённых раундов и эскалацией блокеров. Статус `DONE` фиксирует только завершение работы исполнителя и не подменяет приёмку CTO.
 
-## ADR-007 — Автоматический CI/CD через GitHub Actions на `push` в `main` (`ISPmanager HTTPS API`)
-- **Статус:** Принято (решение владельца по `STAR-INIT-08`).
-- **Контекст:** По результатам read-only пробы из реального раннера GitHub Actions (`ubuntu-latest`, запуск `46389781081`) к `server193.hosting.reg.ru` открыты и проходят строгую TLS/host-key проверку порты `1500` (ISPmanager HTTPS API, `200`), `21` (Explicit FTPS, `*.hosting.reg.ru`), `22` (SSH/SFTP Dropbear) и `443` (`https://star40.ru`, `200`).
+## ADR-007 — Автоматический CI/CD через GitHub Actions на `push` в `main` (`Explicit FTPS`)
+- **Статус:** Принято (решение владельца по `STAR-INIT-08`, уточнено по фактическим результатам запусков `46394698437` и `760acc1`).
+- **Контекст:** Read-only проба из `ubuntu-latest` (запуск `46389781081`) подтвердила доступность портов `1500` (ISPmanager HTTPS), `21` (Explicit FTPS, `*.hosting.reg.ru`), `22` (SSH/SFTP Dropbear) и `443` (`https://star40.ru`). При последующих реальных запусках `scripts/deploy_hosting.py` из CI (`46394698437` и `760acc1`) операция ISPmanager `file.copyto` с `move=on&overwrite=on` возвращала `<doc><ok/><tparams/><saved_filters/></doc>`, однако фактически не перемещала и не перезаписывала файл даже после 10 секунд ожидания (`target_matched=False`), останавливаясь до резервной копии и не затрагивая рабочий сайт.
 - **Оценка вариантов:**
-  1. *ISPmanager HTTPS API (`scripts/deploy_hosting.py`)* — уже проверенный защищённый механизм (полный `tar.gz`-бэкап с SHA-256 контролем до записи, запрет `file.delete` в `/www/star40.ru`, двоичная проба staging, порядок `assets -> index.html`, публичная HTTPS-проверка). Добавляются лишь режим `--ci-env` (только при `GITHUB_ACTIONS=true` и непустом секрете `REGRU_PASSWORD`) и `--auto-diff` / `--skip-if-live-matches`.
-  2. *SFTP/SSH (порт `22`)* — требует управления отдельными SSH-ключами, отдельного транспорта для резервных копий на сервере и сложнее защищается от частичного/неатомарного перезаписывания без готовых инвариантов `deploy_hosting.py`.
-  3. *FTPS (порт `21`)* — проигрывает API в транзакционном бэкапе и атомарности.
-  4. *Штатный `git pull` на сервере* — смешивает исходный код, зависимости, документы управления и секретные/dev-файлы с публичным веб-корнем.
-- **Решение:** Использовать стандартный CI/CD через `.github/workflows/deploy.yml`: `check` (`ubuntu-latest`, Node 24, `test_deploy_hosting.py`, `test-schedule-transition.mjs`, `npm run check`) → `deploy` (только на `push` в `main` или `workflow_dispatch`, с `REGRU_PASSWORD` из GitHub Actions Secrets, `concurrency: deploy-star40-production`, `--publish --ci-env --auto-diff --skip-if-live-matches`) → smoke-проверка HTTPS. Никакие существующие механизмы защиты `deploy_hosting.py` не ослабляются; `before-release.tgz` и `backup.json` не выгружаются в публичные артефакты GitHub Actions.
+  1. *Explicit FTPS (`server193.hosting.reg.ru:21`, `scripts/deploy_ftps.py`)* — работает со строгим TLS (`AUTH TLS` + `PROT P` + TLS session reuse, сертификат `*.hosting.reg.ru`) с тем же логином `u3596090` и секретом `REGRU_PASSWORD`; программно запрещает `delete`/`rmd` и запись dot-файлов (`.htaccess`), сверяет контрольный хэш `.htaccess` до и после, грузит только новые/изменённые файлы в порядке «ресурсы → `index.html`» с двойной проверкой (чтение по FTPS и публичный HTTPS).
+  2. *ISPmanager HTTPS API (`file.copyto`)* — отклонён для автоматического CI/CD из-за неисполнения `file.copyto` на сервере хостинга.
+  3. *SFTP/SSH (порт `22`)* — резервный вариант (потребовал бы стороннюю библиотеку вроде `paramiko` либо настройки SSH-ключей).
+  4. *Штатный `git pull` на сервере* — смешивает исходный код, зависимости, документы управления и секреты с публичным веб-корнем.
+- **Решение:** Использовать стандартный CI/CD через `.github/workflows/deploy.yml`: `check` (`ubuntu-latest`, Node 24, `test_deploy_*.py`, `test-schedule-transition.mjs`, `npm run check`) → `deploy` (только на `push` в `main` или `workflow_dispatch`, с `REGRU_PASSWORD`, `concurrency: deploy-star40-production`, `scripts/deploy_ftps.py --publish --ci-env --skip-if-live-matches`) → smoke-проверка HTTPS. Никакие защитные запреты не ослабляются.

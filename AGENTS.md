@@ -5,7 +5,7 @@
 ## 1. Контекст и источники истины
 
 - **Стек:** статический React / TypeScript / Vite сайт (`base: '/'`, без серверного бэкенда).
-- **Хостинг:** Reg.ru (панель ISPmanager, HTTPS API). GitHub Pages не используется; GitHub Actions (`.github/workflows/deploy.yml`) при `push` в `main` (после успешного прохождения `check`) выполняет автоматическую сборку и публикацию на `star40.ru` через `scripts/deploy_hosting.py` с секретом репозитория `REGRU_PASSWORD`.
+- **Хостинг:** Reg.ru (Explicit FTPS `server193.hosting.reg.ru:21` с `AUTH TLS`/`PROT P` и панель ISPmanager HTTPS API). GitHub Pages не используется; GitHub Actions (`.github/workflows/deploy.yml`) при `push` в `main` (после успешного прохождения `check`) выполняет автоматическую сборку и публикацию на `star40.ru` через `scripts/deploy_ftps.py` с секретом репозитория `REGRU_PASSWORD`.
 - **Приоритет:** актуальные указания владельца проекта и CTO, а также текущее состояние ветки `main` важнее исторических записей журнала. Источник истины — файлы в Git, а не история диалогов.
 - **Проектная документация (первоисточники):**
   - `PROJECT_STATUS.md` — текущее состояние релизов и этапов;
@@ -44,7 +44,7 @@
 - **Секреты и приватные данные:** строго запрещено выводить в ответы, логи, код или сохранять в Git пароли, auth-токены, CSRF-значения, содержимое `.hosting.local.json`, локальные конфигурации авторизации, идентификаторы локальных сессий и машинозависимые пути пользователя.
 - **Запрет Turbo как прав доступа:** не использовать режим автоподтверждения (Turbo) как механизм разграничения прав.
 - **Хостинг Reg.ru:** запрещены прямые ручные изменяющие API-запросы к ISPmanager и любой `file.delete` в публичном каталоге сайта `/www/star40.ru`.
-- **Публикация:** выполняется автоматически в GitHub Actions (`.github/workflows/deploy.yml`, job `deploy` только на `push` в `main` или `workflow_dispatch` после успешного job `check`) либо локально через `scripts/deploy_hosting.py` по регламенту `DEPLOYMENT.md` и скилла `star40-release` (`.agents/skills/star40-release/SKILL.md`), при наличии одобрения владельца проекта на интеграцию изменений в `main` / выпуск на `star40.ru`.
+- **Публикация:** выполняется автоматически в GitHub Actions (`.github/workflows/deploy.yml`, job `deploy` только на `push` в `main` или `workflow_dispatch` после успешного job `check` через `scripts/deploy_ftps.py`) либо локально через `scripts/deploy_ftps.py` / `scripts/deploy_hosting.py` по регламенту `DEPLOYMENT.md` и скилла `star40-release` (`.agents/skills/star40-release/SKILL.md`), при наличии одобрения владельца проекта на интеграцию изменений в `main` / выпуск на `star40.ru`.
 
 ## 6. Работа с Git и параллельными worktree
 

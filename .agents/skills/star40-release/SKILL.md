@@ -16,29 +16,27 @@ description: >-
 3. Job `deploy` в `.github/workflows/deploy.yml` запускается только после успешного завершения job `check` (никогда на `pull_request`), использует `concurrency: deploy-star40-production` (`cancel-in-progress: false`) и однократно настроенный секрет репозитория `REGRU_PASSWORD`.
 4. Локальный интерактивный запуск с `getpass` (без `--ci-env`) сохраняется как резервный вариант.
 
-## 2. Единственный разрешённый инструмент публикации
+## 2. Инструмент автоматической и локальной публикации
 
-Публикация выполняется исключительно через `scripts/deploy_hosting.py` (Python 3.10+, стандартная библиотека):
+Основная публикация в GitHub Actions выполняется через `scripts/deploy_ftps.py` (Python 3.10+, стандартная библиотека, Explicit FTPS `AUTH TLS` + `PROT P` с TLS session reuse и запретом `delete`/`rmd`):
 
-- **В GitHub Actions CI/CD:**
 ```bash
-python3 scripts/deploy_hosting.py --publish --ci-env --auto-diff --skip-if-live-matches --dist dist --state-dir "${RUNNER_TEMP}/star40-release-${GITHUB_RUN_ID}"
+python3 scripts/deploy_ftps.py --publish --ci-env --skip-if-live-matches --dist dist
 ```
-- **Локальный интерактивный запуск (без `--ci-env`):**
+
+Локальная интерактивная публикация (без `--ci-env`):
 ```powershell
+python scripts/deploy_ftps.py --publish --dist dist
+# или через legacy ISPmanager-публикатор:
 python scripts/deploy_hosting.py --publish --dist dist --file assets/<имя-файла> --file index.html --state-dir <новый-каталог-вне-Git>
 ```
 
-Параметры безопасности, заложенные в `scripts/deploy_hosting.py`:
-- при интерактивном запуске пароль запрашивается вручную через `getpass` (`sys.stdin.isatty()`); в режиме `--ci-env` скрипт требует `GITHUB_ACTIONS == 'true'` и непустой секрет `REGRU_PASSWORD` (вне GitHub Actions `--ci-env` отклонён);
-- при `--skip-if-live-matches` до аутентификации проверяется совпадение `index.html`, его `/assets/*` и `docs/*` с живым `https://star40.ru`; при совпадении публикация пропускается без создания сессии Reg.ru;
-- при `--auto-diff` список загружаемых файлов (`ALLOWED_EXTENSIONS`, без dot-файлов) формируется по фактическому расхождению SHA-256 относительно проверенной резервной копии на сервере;
-- запрещены `file.delete` в `/www/star40.ru` и перенаправления HTTP; TLS-проверка обязательна;
-- до записи в публичный каталог создаётся изолированный `/star40-stage-<hex>` и проводится бинарная проба загрузки/чтения/перемещения с заменой между двумя собственными staging вне `/www`;
-- до любой записи в `/www/star40.ru` выполняется полная инвентаризация сайта и проверка архива `/star40-backup-<hex>/before-release.tgz` по SHA-256 каждого файла (включая `index.html` и `.htaccess`);
-- файлы ресурсов публикуются **строго раньше** `index.html`; перед переключением `index.html` скрипт проверяет доступность новых ресурсов по публичному HTTPS `https://star40.ru/assets/...`;
-- старые файлы `assets/` и серверный `.htaccess` сохраняются; архив `before-release.tgz` и `backup.json` не выгружаются в публичные артефакты GitHub Actions;
-- очистка staging выполняется только для собственного каталога текущего запуска после проверки маркера владения и SHA-256.
+Ключевые параметры безопасности `scripts/deploy_ftps.py`:
+- при `--ci-env` требуется `GITHUB_ACTIONS == 'true'` и непустой секрет `REGRU_PASSWORD`; при локальном запуске — `sys.stdin.isatty()` и `getpass`;
+- при `--skip-if-live-matches` до входа на сервер сравниваются байты `index.html`, входных `/assets/*` и `docs/*` с живым `https://star40.ru`; при совпадении публикация пропускается без подключения;
+- перед выкладкой проверяется наличие `index.html` и `.htaccess`, фиксируется SHA-256 `.htaccess` до и после выгрузки; dot-файлы и обходы пути отвергаются;
+- `delete` и `rmd` программно заблокированы (`SafetyError`); старые `assets/*` и `.htaccess` сохраняются;
+- ресурсы публикуются **строго раньше** `index.html`, с предварительной публичной HTTPS-проверкой `/assets/*` и двусторонней проверкой байтов (FTPS `RETR` + HTTPS `public_download`).
 
 ## 3. Фактические ограничения `scripts/deploy_hosting.py`
 

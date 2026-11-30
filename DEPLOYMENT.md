@@ -1,8 +1,10 @@
 # Публикация star40.ru и откат
 
-Цель: Reg.ru, https://star40.ru, базовый путь /. GitHub Actions собирает, проверяет и автоматически публикует проект через ISPmanager HTTPS API; GitHub Pages не используется.
+Цель: Reg.ru, https://star40.ru, базовый путь /. GitHub Actions собирает, проверяет и автоматически публикует проект через защищённый Explicit FTPS (`scripts/deploy_ftps.py`); GitHub Pages не используется.
 
 ## Подключение
+
+Explicit FTPS: `server193.hosting.reg.ru`, порт `21` (`AUTH TLS` + `PROT P` с TLS session reuse, строгая проверка сертификата `*.hosting.reg.ru`), пользователь `u3596090`, корень сайта в FTPS `www/star40.ru`.
 
 HTTPS API ISPmanager: https://server193.hosting.reg.ru:1500/ispmgr, пользователь u3596090. TLS-проверка обязательна. Пароль и auth передавать в POST, не в URL.
 
@@ -14,11 +16,11 @@ CONNECT_HOSTING_PANEL.cmd позволяет проверить чтение ч�
 
 ## Автоматический CI/CD через GitHub Actions
 
-С 30 ноября 2026 стандартная публикация `https://star40.ru` выполняется автоматически при `push` в `main` (а также вручную через `workflow_dispatch`) с помощью `.github/workflows/deploy.yml` и `scripts/deploy_hosting.py`:
+С 30 ноября 2026 стандартная публикация `https://star40.ru` выполняется автоматически при `push` в `main` (а также вручную через `workflow_dispatch`) с помощью `.github/workflows/deploy.yml` и `scripts/deploy_ftps.py`:
 
-- **Сборка и проверки (`check`):** `ubuntu-latest`, Node.js 24, `VITE_BASE_PATH=/`, `test_deploy_hosting.py`, `scripts/test-schedule-transition.mjs` и `npm run check`. При падении любого шага `deploy` не запускается; на `pull_request` публикация отключена.
-- **Учётные данные:** однократно настроенный секрет репозитория `REGRU_PASSWORD` в GitHub Actions Secrets. Внутри `scripts/deploy_hosting.py` режим `--ci-env` разрешён только при `GITHUB_ACTIONS=true` и непустом `REGRU_PASSWORD`; локальный интерактивный режим через `getpass` сохранён без изменений.
-- **Инкрементальный безопасный выкат (`--auto-diff`, `--skip-if-live-matches`):** до входа на хостинг скрипт проверяет по публичному HTTPS, совпадают ли `index.html`, входные `/assets/*` и `docs/*` с `dist/` (для коммитов без изменения сайта авторизация и запись не выполняются); при отличиях скрипт создаёт проверенный полный архив `before-release.tgz` на сервере (без выгрузки архива в публичные артефакты GitHub Actions), загружает только новые/изменённые допустимые файлы (сначала ресурсы, затем `index.html`) и очищает свой staging.
+- **Сборка и проверки (`check`):** `ubuntu-latest`, Node.js 24, `VITE_BASE_PATH=/`, `test_deploy_*.py` (тесты `deploy_ftps.py` и `deploy_hosting.py`), `scripts/test-schedule-transition.mjs` и `npm run check`. При падении любого шага `deploy` не запускается; на `pull_request` публикация отключена.
+- **Учётные данные:** однократно настроенный секрет репозитория `REGRU_PASSWORD` в GitHub Actions Secrets. Внутри `scripts/deploy_ftps.py` режим `--ci-env` разрешён только при `GITHUB_ACTIONS=true` и непустом `REGRU_PASSWORD`; локальный интерактивный режим через `getpass` сохранён без изменений.
+- **Безопасный инкрементальный выкат (`--skip-if-live-matches`):** до входа на хостинг скрипт проверяет по публичному HTTPS, совпадают ли `index.html`, входные `/assets/*` и `docs/*` с `dist/` (для коммитов без изменения сайта авторизация и запись не выполняются). При отличиях `deploy_ftps.py` устанавливает `AUTH TLS` + `PROT P` (строгая проверка сертификата), определяет корень сайта (обязательны `index.html` и `.htaccess`), фиксирует SHA-256 прежних `index.html` и `.htaccess`, определяет только новые/изменённые допустимые файлы (без dot-файлов), загружает ресурсы строго раньше `index.html` (с предварительной HTTPS-проверкой `/assets/*`), проверяет байты по FTPS и публичному HTTPS, сохраняет прежние `assets/*` и контролирует неизменность `.htaccess`. Вызовы `DELETE` и `RMD` программно заблокированы.
 - **Пост-релизная дымовая проверка (`Post-deploy HTTPS smoke verification`):** сверка SHA-256 `https://star40.ru/index.html` с `dist/index.html`, HTTP 200 по ключевым маршрутам (`/`, `/prices`, `/prepare`, `/official`, `/stay`) и `application/pdf` для `grafik-zaezdov-2027.pdf`, `grafik-zaezdov-2026.pdf`, `preyskurant-2026.pdf`.
 
 ## Обязательный инструмент следующих публикаций

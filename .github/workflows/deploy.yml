@@ -41,7 +41,7 @@ jobs:
         run: npm ci
 
       - name: Check deployment safety (no network)
-        run: python3 -B -m unittest discover -s scripts -p 'test_deploy_hosting.py' -v
+        run: python3 -B -m unittest discover -s scripts -p 'test_deploy_*.py' -v
 
       - name: Check schedule transition logic
         run: node scripts/test-schedule-transition.mjs
@@ -61,7 +61,7 @@ jobs:
     needs: check
     if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 15
     concurrency:
       group: deploy-star40-production
       cancel-in-progress: false
@@ -87,14 +87,12 @@ jobs:
           ARGS=(
             --publish
             --ci-env
-            --auto-diff
             --dist dist
-            --state-dir "${RUNNER_TEMP}/star40-release-${GITHUB_RUN_ID}"
           )
           if [ "${FORCE_DEPLOY}" != "true" ]; then
             ARGS+=(--skip-if-live-matches)
           fi
-          python3 scripts/deploy_hosting.py "${ARGS[@]}"
+          python3 scripts/deploy_ftps.py "${ARGS[@]}"
 
       - name: Post-deploy HTTPS smoke verification
         run: |
