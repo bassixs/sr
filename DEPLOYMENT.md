@@ -14,7 +14,7 @@ CONNECT_HOSTING_PANEL.cmd позволяет проверить чтение ч�
 
 ## Автоматический CI/CD через GitHub Actions
 
-С 30 ноября 2026 стандартная публикация `https://star40.ru` выполняется автоматически при `push` в `main` (а также вручную через `workflow_dispatch`) с помощью `.github/workflows/deploy.yml` и `scripts/deploy_hosting.py`:
+С 30 ноября 2026 стандартная публикация `https://star40.ru` выполняется автоматически при `push` в `main` (а также вручную через `workflow_dispatch` **строго на ветке `main` (`refs/heads/main`)**) с помощью `.github/workflows/deploy.yml` и `scripts/deploy_hosting.py`:
 
 - **Сборка и проверки (`check`):** `ubuntu-latest`, Node.js 24, `VITE_BASE_PATH=/`, 30 тестов `test_deploy_hosting.py`, `scripts/test-schedule-transition.mjs` и `npm run check`. При падении любого шага `deploy` не запускается; на `pull_request` публикация отключена.
 - **Учётные данные:** однократно настроенный секрет репозитория `REGRU_PASSWORD` в GitHub Actions Secrets. Внутри `scripts/deploy_hosting.py` режим `--ci-env` разрешён только при `GITHUB_ACTIONS=true` и непустом `REGRU_PASSWORD`; локальный интерактивный режим через `getpass` сохранён без изменений.

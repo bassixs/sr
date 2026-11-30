@@ -2,6 +2,14 @@
 
 Дата: 30 ноября 2026. Приоритет имеют актуальные указания владельца и main; старые записи SESSION_LOG.md — история.
 
+## Переход к штатной работе и итоговая проверка системы (`STAR-INIT-07`)
+
+Организационный цикл (`STAR-INIT-01`–`STAR-INIT-08`) завершается этапом `STAR-INIT-07` (`READY_FOR_CTO`): `STAR-INIT-06-RELEASE` и `STAR-INIT-08` приняты CTO, замечание по ручному `workflow_dispatch` устранено (публикация ограничена **строго веткой `main`** в `.github/workflows/deploy.yml`).
+
+- **Штатный регламент:** единые правила дальнейшей работы зафиксированы в `docs/management/OPERATIONS.md` (`ADR-008`).
+- **Штатная модель Главного инженера (`00`):** **`Gemini 4 Neon Medium` без встроенного `Orchestrator`** (более мощные режимы — по необходимости).
+- **Оптимизированное делегирование:** простые и локализованные задачи `00` выполняет самостоятельно; специализированные роли (`10`, `20`, `30`, `40`) подключаются только при объективной необходимости.
+
 ## График заездов на 2027 год и автоматический CI/CD (`STAR-INIT-06-RELEASE` / `STAR-INIT-08`)
 
 На `https://star40.ru` опубликован утверждённый график заездов на 2027 год (`public/docs/grafik-zaezdov-2027.pdf`, 18 периодов по 14 дней с обозначением категорий `+ СВО` без догадок и без описания опечаток скана в публичном интерфейсе). Переходный блок графика 2026 года на `/prices` и ссылка в `/prepare`/`/official` автоматически обновляются по календарной дате в часовом поясе `Europe/Moscow` (по состоянию на 30.11.2026 отображаются 2 незавершённых заезда: `26.11 – 09.12.2026` и `14.12 – 27.12.2026`, а после `27.12.2026` переходный блок скрывается с переводом `grafik-zaezdov-2026.pdf` в архив). Устранено горизонтальное переполнение на ширине `320 px`.
@@ -64,7 +72,7 @@ Node.js 24.22.1, npm 11.19.1: чистая npm ci, npm run check и npm ls --all
 - Полный корень: /var/www/u3596090/data/www/star40.ru. В файловом API: /www/star40.ru.
 - SSH/SFTP, порт 22: тайм-аут до запроса пароля; успешный вход не подтверждён. ED25519 независимо сверен через Shell-клиент панели: SHA256:T1OJXU1Kj1l/zJyoqbD957TTKmGgtelLGujOlvR0XEU.
 - Полная копия: /var/www/u3596090/data/star40-release-20260920-9f41/star40-before-release.tgz.
-- Локальная копия: C:/Users/User/AppData/Local/star40/backups/20260920-9f41/star40-before-release.tgz.
+- Локальная копия (история выпуска 20.09.2026): `%LOCALAPPDATA%/star40/backups/20260920-9f41/star40-before-release.tgz`.
 - Архив: 44 320 823 байта, 342 проверенных файла, включая .htaccess. SHA-256: cc0262e6c506d884a3947a0293ecd3ffb897d937c09ebd434f33f55d89e08064.
 - Быстрый откат: старые 404.html и index.html в серверной папке star40-release-20260920-9f41/rollback. Конкретная процедура — DEPLOYMENT.md.
 - Тестовые файлы и пустой staging удалены; архив и rollback сохранены вне публичного корня. Права каталога копии — 700, архива — 600.
@@ -83,11 +91,11 @@ React 19.2.6, TypeScript 6.0.3, Vite 8.1.6. Статическое прилож�
 
 ## Проверки и команды
 
-Использовать Node.js 24. Последняя проверка: Node.js 24.22.1, npm 11.19.1 (26.10.2026). На этом ПК runtime находится в C:/Users/User/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin; npm подготовлен вне репозитория в %LOCALAPPDATA%/star40/dependency-release-20261026/bin. Временный npm сентябрьской сессии уже удалён. Перед командами проверять версию и PATH; не полагаться на системный Node.js.
+Использовать **Node.js 24** (`node -v` → `v24.x`, не системный Node.js 22), Python 3.10+ и задавать `VITE_BASE_PATH=/` перед сборкой и проверками. На локальной рабочей станции при необходимости подключать Node.js 24 в `PATH` текущей shell-сессии согласно `.agents/skills/star40-checks/SKILL.md`.
 
-Команды: npm ci; npm run check; npm run dev -- --host 127.0.0.1 --port 5173 --strictPort. В PowerShell можно использовать npm.cmd. Установить VITE_BASE_PATH=/.
+Команды: `npm ci`; `npm run check`; `node scripts/test-schedule-transition.mjs`; `python -B -m unittest discover -s scripts -p 'test_deploy_hosting.py' -v` (`30` тестов); `npm run dev -- --host 127.0.0.1 --port 5173 --strictPort`. В PowerShell можно использовать `npm.cmd`.
 
-npm run check включает TypeScript, проверку структуры и сборку. Отдельная сборка: npm run build. CI запускает npm ci/check на Node.js 24 с базовым путём /, без публикации Pages.
+`npm run check` включает TypeScript, структурную проверку (`scripts/check-site.mjs`) и сборку (`vite build`). Отдельная сборка: `npm run build`. CI (`.github/workflows/deploy.yml`) запускает `npm ci`, `30` тестов `test_deploy_hosting.py`, `test-schedule-transition.mjs` и `npm run check` на Node.js 24 с `VITE_BASE_PATH=/`, а на `push` или `workflow_dispatch` **строго на ветке `main`** автоматически публикует сборку на Reg.ru через `scripts/deploy_hosting.py` (GitHub Pages не используется).
 
 - Перед публикацией npm run check успешен. package.json и package-lock.json не менялись.
 - Локально проверены 15 страниц при 1440×1000 и 390×844, галерея, таблицы, история, доступный режим и reload.

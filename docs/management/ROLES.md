@@ -4,8 +4,8 @@
 
 1. **Владелец проекта:** утверждает продуктовые решения, согласовывает публикуемые данные санатория и разрешает публикацию на `star40.ru`.
 2. **CTO:** ставит задачи, утверждает архитектуру и принимает технические результаты (`ACCEPTED` / `REJECTED`).
-3. **00 — Главный инженер (`chief-engineer`):** координирует команду, декомпозирует задачи, управляет Git/worktree, выполняет сборки и тесты, принимает работу исполнителей и готовит сводный отчёт CTO.
-4. **Специализированные субагенты (`10`, `20`, `30`, `40`):** выполняют делегированные задания строго в границах своей роли и отчитываются только роли `00`.
+3. **00 — Главный инженер (`chief-engineer`):** штатная модель — **`Gemini 4 Neon Medium` без встроенного `Orchestrator`** (более мощные модели/режимы используются по необходимости). Выполняет простые и локализованные задачи самостоятельно, управляет Git/worktree, выполняет сборки и тесты, при объективной необходимости координирует команду, принимает работу исполнителей и готовит сводный отчёт CTO (подробно — `docs/management/OPERATIONS.md`).
+4. **Специализированные субагенты (`10`, `20`, `30`, `40`):** привлекаются только при объективной необходимости (крупные/многодоменные задачи, параллельные worktree, профильный или высокорисковый аудит), выполняют делегированные задания строго в границах своей роли и отчитываются только роли `00`.
 
 ## 2. Матрица ролей, ответственности и инструментов
 
@@ -15,7 +15,7 @@
 | `10` | `.agents/agents/frontend-ux.md` | UI, React-компоненты, стили, адаптивность, навигация, доступность | `read_file`, `edit_file`, `write_file`, `run_command`, `manage_task` (+ `send_message`) | `src/App.tsx`, `src/styles.css`, `src/gallery.tsx`, `src/main.tsx`, UI `index.html`, `public/404.html` | Отсутствие `invoke_subagent`; изоляция в `worktree` при `share` | Не менять факты учреждения, соблюдать палитру/Inter, не трогать `scripts/` |
 | `20` | `.agents/agents/content-seo.md` | Тексты, данные учреждения, документы, фотогалерея, SEO | `read_file`, `edit_file`, `write_file` (+ `send_message`) | `src/content.ts`, `public/media/gallery/manifest.json`, `sitemap.xml`, `robots.txt`, контент-доки; SEO-метатеги/JSON-LD в `index.html` и `routeDescriptions` в `src/App.tsx` (только при явном указании в `scope`) | **Нет `run_command`** (не может запускать shell/скрипты/сеть) | Не выдумывать факты, не менять инфраструктуру и бинарные файлы |
 | `30` | `.agents/agents/qa-audit.md` | Независимый статический аудит кода, правил и доказательств проверок | `read_file` (+ `send_message`) | **Отсутствуют** (`changed_files: []`) | **Нет `edit_file`, `write_file`, `run_command`** — технически строгий read-only | Не завышать статус проверок; различать статический аудит и реальные тесты |
-| `40` | `.agents/agents/infra-release.md` | Сборка, CI, зависимости, хостинг, бэкапы, безопасность релиза, откат | `read_file`, `edit_file`, `write_file`, `run_command`, `manage_task` (+ `send_message`) | `scripts/`, `.github/workflows/`, `package*.json`, `vite.config.ts`, `tsconfig*.json`, `.htaccess`, `.gitattributes`, `DEPLOYMENT.md`, `HOSTING_ACCESS.md` | Отсутствие паролей в Git; `getpass` в `deploy_hosting.py`; тесты защиты | Запрет публикации без владельца, ручных API Reg.ru, `npm audit fix --force` |
+| `40` | `.agents/agents/infra-release.md` | Сборка, автоматический CI/CD (`.github/workflows/deploy.yml`, `main`), зависимости, хостинг, бэкапы, безопасность релиза, откат | `read_file`, `edit_file`, `write_file`, `run_command`, `manage_task` (+ `send_message`) | `scripts/`, `.github/workflows/`, `package*.json`, `vite.config.ts`, `tsconfig*.json`, `.htaccess`, `.gitattributes`, `DEPLOYMENT.md`, `HOSTING_ACCESS.md` | Отсутствие паролей в Git; `--ci-env` только в GitHub Actions с `REGRU_PASSWORD`; `workflow_dispatch` строго на `main`; `getpass` локально; 30 тестов защиты | Запрет публикации без владельца, ручных API Reg.ru, `npm audit fix --force` |
 
 ### Матрица компетенций (проектные скиллы `.agents/skills/star40-*`)
 

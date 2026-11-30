@@ -11,7 +11,7 @@ description: >-
 
 ## 1. Обязательные условия и модель выпуска
 
-1. Основной канал публикации — автоматический CI/CD через GitHub Actions (`.github/workflows/deploy.yml`, событие `push` в `main` или ручной `workflow_dispatch`).
+1. Основной канал публикации — автоматический CI/CD через GitHub Actions (`.github/workflows/deploy.yml`, событие `push` в `main` или ручной `workflow_dispatch` **строго на ветке `main` (`refs/heads/main`)**).
 2. Интеграция изменений в `main` выполняется после проверок `star40-checks` (`npm run check` с `VITE_BASE_PATH=/`, `test-schedule-transition.mjs`, все тесты `test_deploy_hosting.py`) и согласования владельца/CTO.
 3. Job `deploy` в `.github/workflows/deploy.yml` запускается только после успешного завершения job `check` (никогда на `pull_request`), использует `concurrency: deploy-star40-production` (`cancel-in-progress: false`) и однократно настроенный секрет репозитория `REGRU_PASSWORD`.
 4. Локальный интерактивный запуск с `getpass` (без `--ci-env`) сохраняется как резервный вариант.

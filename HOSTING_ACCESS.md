@@ -26,10 +26,10 @@
 
 1. **Ключ уже подтверждён.** Пользователь выполнил в Shell-клиенте авторизованной панели Reg.ru команду `ssh-keyscan -T 5 -t ed25519 127.0.0.1 2>/dev/null | ssh-keygen -lf - -E sha256`. Полученный отпечаток полностью совпал с внешним: `SHA256:T1OJXU1Kj1l/zJyoqbD957TTKmGgtelLGujOlvR0XEU`. Он внесён в помощник; обращаться в поддержку и вводить отпечаток повторно не требуется.
 
-2. В папке `C:\Users\User\Desktop\star` дважды нажмите **CHECK_HOSTING.cmd**. Откроется локальное окно PowerShell. Альтернативная команда в Windows Terminal / PowerShell:
+2. В корневой папке проекта (`<папка проекта>`) дважды нажмите **CHECK_HOSTING.cmd**. Откроется локальное окно PowerShell. Альтернативная команда в Windows Terminal / PowerShell из корня проекта:
 
    ```powershell
-   powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File "C:\Users\User\Desktop\star\scripts\inspect-hosting.ps1"
+   powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File ".\scripts\inspect-hosting.ps1"
    ```
 
    RemoteSigned применяется только к этому процессу; системная политика не меняется.

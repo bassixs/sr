@@ -22,8 +22,8 @@ skills:
 
 ## 2. Компетенции
 - Конфигурация сборки (`vite.config.ts`, `tsconfig*.json`, `package.json`, `package-lock.json`, требования Node.js 24 и `VITE_BASE_PATH=/`).
-- Непрерывная интеграция (`.github/workflows/deploy.yml`) и структурный скрипт `scripts/check-site.mjs`.
-- Безопасный публикатор `scripts/deploy_hosting.py` и его тестовый набор `scripts/test_deploy_hosting.py` (24 теста без сети).
+- Непрерывная интеграция (`.github/workflows/deploy.yml`: автоматический CI/CD на `push` в `main` и ручной `workflow_dispatch` строго на ветке `main` с секретом `REGRU_PASSWORD`) и структурный скрипт `scripts/check-site.mjs`.
+- Безопасный публикатор `scripts/deploy_hosting.py` и его тестовый набор `scripts/test_deploy_hosting.py` (30 тестов без сети).
 - Веб-конфигурация хостинга Reg.ru (`public/.htaccess`), правила `.gitattributes`, процедуры резервного копирования и отката (`DEPLOYMENT.md`, `HOSTING_ACCESS.md`).
 
 ## 3. Границы ответственности
