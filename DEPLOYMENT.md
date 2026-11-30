@@ -52,6 +52,32 @@ CONNECT_HOSTING_PANEL.cmd позволяет проверить чтение ч�
 
 Проверено 20 сентября 2026: загрузка, чтение, переименование, перемещение с заменой, архивирование, удаление собственных тестов. Это история параметров API; следующие выпуски выполнять только через защищённый инструмент выше. Временные сессии и секреты не входят в Git.
 
+## Выпуск графика заездов на 2027 год 30 ноября 2026
+
+Первая автоматическая публикация через GitHub Actions (`CI/CD star40.ru`, запуск [`46397859568`](https://github.com/bassixs/sr/actions/runs/46397859568), коммит `45a47fcf4f7f268dea9552af20637ec9ff718e78`) с помощью `scripts/deploy_hosting.py --publish --ci-env --auto-diff --skip-if-live-matches`.
+
+Проверенная резервная копия (сформирована на сервере до записи рабочих файлов и проверена по всем 346 файлам; в публичные артефакты GitHub Actions не выгружалась):
+
+- сервер: `/var/www/u3596090/data/star40-backup-053f266b8a05ed48f25042bcc6dbbcd9/before-release.tgz`;
+- в файловом API: `/star40-backup-053f266b8a05ed48f25042bcc6dbbcd9/before-release.tgz`;
+- SHA-256 архива: `64535defd3d0c3a78394746928e7e89f706aaba3a378d81cb94719c5c434de6a`, 346 файлов;
+- SHA-256 прежнего `index.html`: `2c4383a9530d20e55db5eeefbdd0552e5770ad3e79be47ea7bb3f47acdcccd0f9`;
+- SHA-256 серверного `.htaccess` (сохранён без изменений): `9d2f1177a618204238d394b207f2aded433595666cee995694cfad8c14892cee`.
+
+Опубликованные файлы и их подтверждённые SHA-256 на `https://star40.ru`:
+
+- `assets/index-4hhBsHqm.css` (`51 107` Б, SHA-256 `b8e5b3a733182f05e374160e1a7bbdbbb78e521b799ef0318eb21fe22bc2cf86`);
+- `assets/index-BcldJzUo.js` (`369 999` Б, SHA-256 `2b93bddc706a29aa201061b0a01139db9a17745c941d42a542c587ef7fd8eee4`);
+- `docs/grafik-zaezdov-2027.pdf` (`155 768` Б, SHA-256 `4ae8938b0be6d773709267648948823612ec301adbe194a234fc9311dbde5a71`, `application/pdf`);
+- `404.html` (`588` Б, SHA-256 `ffbc5b23846f6f5a3b2ea1d608dab37e079b68e38dd51af8fd064c039b446d89`), `robots.txt` (`63` Б, SHA-256 `6046357da141616af025efbfd48c7809e21c63769c609a6acfc9b555a10a9dca`), `sitemap.xml` (`1 700` Б, SHA-256 `5df7534d10008ebb2a1c5e610eb96bb32cf744969d58259808f7f8a9f2f61e7d`);
+- последним переключён `index.html` (`3 343` Б, SHA-256 `f4498d4d8bcd41a9b755bb15f2f9308c4572c6bb0a8a4a15f21f48b19b27fac3`).
+
+Прежние ресурсы (`assets/index-D94DBiIr.js`, `assets/index-DN57Fc5O.css`), `docs/grafik-zaezdov-2026.pdf`, `docs/preyskurant-2026.pdf` и все остальные документы сохранены; staging `/star40-stage-6ccdf6cb49086e1ef16c24c1aa64f615` очищен после проверки владения. Пострелизные проверки живого `https://star40.ru` (`/`, `/prices`, `/prepare`, `/official` + `reload`, `/stay`, 3 PDF, `1440×1000`, `390×844`, `320×740`, `.accessible-mode` + `reload`, `0` ошибок консоли/сети) пройдены.
+
+Конкретный откат этого выпуска:
+- штатный в CI/CD: выполнить `git revert` в `main` — `CI/CD star40.ru` соберёт и опубликует прежнюю сборку с новым проверенным бэкапом;
+- или вручную из серверной копии `/var/www/u3596090/data/star40-backup-053f266b8a05ed48f25042bcc6dbbcd9/before-release.tgz`: сверить `archiveSha256`, распаковать `star40.ru/` вне Git/публичного корня, убедиться в SHA-256 прежнего `index.html` (`2c4383a9530d20e55db5eeefbdd0552e5770ad3e79be47ea7bb3f47acdcccd0f9`) и запустить `python scripts/deploy_hosting.py --publish --dist <распакованная star40.ru> --file 404.html --file robots.txt --file sitemap.xml --file index.html --state-dir <новый каталог вне Git>` (после чего согласовать `main` через `git revert`).
+
 ## Выпуск администрации 26 октября 2026
 
 Первое реальное применение scripts/deploy_hosting.py: согласованный блок администрации в /official. Перед публикацией прошла фактическая бинарная загрузка/чтение и перемещение с заменой между двумя собственными staging вне /www. Подготовительные остановки из-за классификаций pdf/gzip исправлены явно, проверки копии и запреты удаления не обходились. Старые одноразовые сценарии не использовались.
