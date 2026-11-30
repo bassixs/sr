@@ -16,6 +16,7 @@ import secrets
 import ssl
 import sys
 import tarfile
+import time
 import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
@@ -73,6 +74,15 @@ def is_public(path):
 class NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, *args, **kwargs):
         raise SafetyError('HTTP redirect refused')
+
+
+def _poll_until(check):
+    for delay in (0, 1, 2, 3, 4):
+        if delay:
+            time.sleep(delay)
+        if check():
+            return True
+    return False
 
 
 class PanelTransport:
@@ -341,10 +351,13 @@ class Deployer:
         other._upload('transfer-probe.bin', b'previous test content\r\n')
         self._probe_destination = other
         try:
-            self._mutate('file.copyto', {'plid': self._stage, 'elid': 'transfer-probe.bin',
-                                        'dirlist': other._stage.encode().hex(),
-                                        'move': 'on', 'overwrite': 'on', 'goto': 'off'})
-            require('transfer-probe.bin' not in self.listing(self._stage), 'Probe move did not remove source')
+            doc = self._mutate('file.copyto', {'plid': self._stage, 'elid': 'transfer-probe.bin',
+                                               'dirlist': other._stage.encode().hex(),
+                                               'move': 'on', 'overwrite': 'on', 'goto': 'off'})
+            if not _poll_until(lambda: 'transfer-probe.bin' not in self.listing(self._stage)):
+                target_matched = other.download(other._stage, 'transfer-probe.bin') == data
+                tags = [elem.tag for elem in doc]
+                raise SafetyError(f'Probe move did not remove source (target_matched={target_matched}, tags={tags})')
             require(other.download(other._stage, 'transfer-probe.bin') == data, 'Probe overwrite failed')
             del self._owned_files['transfer-probe.bin']
             other._owned_files['transfer-probe.bin'] = digest(data)
@@ -434,9 +447,11 @@ class Deployer:
                                         'dirlist': str(pathlib.PurePosixPath(target).parent).encode().hex(),
                                         'move': 'on', 'overwrite': 'on', 'goto': 'off'})
             del self._owned_files[name]
-            require(self.download(str(pathlib.PurePosixPath(target).parent), name) == content,
+            parent_dir = str(pathlib.PurePosixPath(target).parent)
+            require(_poll_until(lambda: self.download(parent_dir, name) == content),
                     'Live binary verification failed')
-            require(public_download('/' + path) == content, 'Public binary verification failed')
+            require(_poll_until(lambda: public_download('/' + path) == content),
+                    'Public binary verification failed')
 
     def cleanup(self):
         self._stage_identity()
@@ -527,28 +542,29 @@ def main():
     require(bool(args.file) != bool(args.auto_diff), 'Provide either explicit --file list or --auto-diff')
     require(not pathlib.Path(args.state_dir).exists(), 'Use a new local release directory')
     if args.skip_if_live_matches and live_site_matches(args.dist):
-        print('Live site already matches dist; skipping backup and publication.')
+        print('Live site already matches dist; skipping backup and publication.', flush=True)
         return
-    deployer = Deployer(PanelTransport.login(ci_env=args.ci_env), args.state_dir, progress=print)
+    deployer = Deployer(PanelTransport.login(ci_env=args.ci_env), args.state_dir,
+                        progress=lambda message: print(message, flush=True))
     deployer.create_stage()
-    print('Owned temporary stage:', deployer._stage)
+    print('Owned temporary stage:', deployer._stage, flush=True)
     deployer.probe()
-    print('Non-public upload/read/overwrite/move probe verified')
+    print('Non-public upload/read/overwrite/move probe verified', flush=True)
     backup = deployer.backup()
-    print('Verified backup:', ACCOUNT + backup['directory'] + '/before-release.tgz')
-    print('Backup archive SHA-256:', backup['archiveSha256'])
-    print('Backup files count:', len(backup['files']))
-    print('Previous index.html SHA-256:', backup['files'].get('index.html', 'missing'))
-    print('Server .htaccess SHA-256:', backup['files'].get('.htaccess', 'missing'))
+    print('Verified backup:', ACCOUNT + backup['directory'] + '/before-release.tgz', flush=True)
+    print('Backup archive SHA-256:', backup['archiveSha256'], flush=True)
+    print('Backup files count:', len(backup['files']), flush=True)
+    print('Previous index.html SHA-256:', backup['files'].get('index.html', 'missing'), flush=True)
+    print('Server .htaccess SHA-256:', backup['files'].get('.htaccess', 'missing'), flush=True)
     targets = plan_auto_diff(args.dist, backup['files']) if args.auto_diff else args.file
     if not targets:
-        print('No changed files to publish after backup verification.')
+        print('No changed files to publish after backup verification.', flush=True)
         deployer.cleanup()
         return
-    print('Publishing files:', ', '.join(targets))
+    print('Publishing files:', ', '.join(targets), flush=True)
     deployer.publish(args.dist, targets)
     deployer.cleanup()
-    print('Publication bytes verified; perform the requested browser checks separately.')
+    print('Publication bytes verified; perform the requested browser checks separately.', flush=True)
 
 
 if __name__ == '__main__':
@@ -556,5 +572,5 @@ if __name__ == '__main__':
         main()
     except Exception as error:
         # Never print request bodies, auth tokens or raw server error documents.
-        print('Deployment stopped:', str(error) if isinstance(error, SafetyError) else type(error).__name__)
+        print('Deployment stopped:', str(error) if isinstance(error, SafetyError) else type(error).__name__, flush=True)
         raise SystemExit(1)

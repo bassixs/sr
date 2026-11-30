@@ -441,6 +441,26 @@ class DeploySafetyTests(unittest.TestCase):
         self.deployer.cleanup()
         self.assertFalse(any(f == 'file.delete' and p['plid'].startswith(SITE) for f, p in self.backend.calls))
 
+    def test_probe_retries_until_async_move_removes_source(self):
+        stage = self.stage()
+        original_listing = self.deployer.listing
+        checks = {'count': 0}
+
+        def delayed_listing(path):
+            entries = original_listing(path)
+            if path == stage and checks['count'] == 0 and 'transfer-probe.bin' not in entries and any(
+                f == 'file.copyto' and p['plid'] == stage for f, p in self.backend.calls
+            ):
+                checks['count'] += 1
+                return {**entries, 'transfer-probe.bin': 'file'}
+            return entries
+
+        with patch.object(self.deployer, 'listing', side_effect=delayed_listing), \
+                patch('deploy_hosting.time.sleep') as sleep_mock:
+            self.deployer.probe()
+        sleep_mock.assert_called_once_with(1)
+        self.assertEqual(original_listing(stage), {MARKER: 'file'})
+
 
 if __name__ == '__main__':
     unittest.main()

@@ -80,7 +80,7 @@ python -B -m unittest discover -s scripts -p 'test_deploy_hosting.py' -v
 python scripts/deploy_hosting.py --help
 ```
 
-Ожидаемый результат: все 29 тестов `DeploySafetyTests` проходят со статусом `OK`, а `--help` завершается с кодом `0` без сетевых вызовов.
+Ожидаемый результат: все 30 тестов `DeploySafetyTests` проходят со статусом `OK`, а `--help` завершается с кодом `0` без сетевых вызовов.
 
 ## 5. Локальная браузерная проверка (для UI/маршрутных задач)
 
