@@ -462,6 +462,104 @@ class DeploySafetyTests(unittest.TestCase):
         sleep_mock.assert_called_once_with(1)
         self.assertEqual(original_listing(stage), {MARKER: 'file'})
 
+    def test_publish_ssg_subdirectories_same_name_index_files_safe_order(self):
+        self.stage()
+        self.deployer.probe()
+        self.deployer.backup()
+        dist = self.prepare_dist()
+        (dist / 'about').mkdir()
+        (dist / 'prices').mkdir()
+        (dist / 'about/index.html').write_bytes(b'<h1>About</h1><script src="/assets/new.js"></script>')
+        (dist / 'prices/index.html').write_bytes(b'<h1>Prices</h1><script src="/assets/new.js"></script>')
+        (dist / '404.html').write_bytes(b'<h1>404</h1><script src="/assets/new.js"></script>')
+        targets = plan_auto_diff(dist, self.deployer._backup['files'])
+        self.assertIn('about/index.html', targets)
+        self.assertIn('prices/index.html', targets)
+        self.assertIn('404.html', targets)
+
+        def fake_public(path):
+            if path in ('/index.html', '/about/index.html', '/prices/index.html'):
+                raise SafetyError('HTTP redirect refused')
+            if path == '/':
+                return self.backend.files[SITE + '/index.html']
+            if path in ('/about', '/prices'):
+                return self.backend.files[SITE + path + '/index.html']
+            return self.backend.files[SITE + path]
+
+        with patch('deploy_hosting.public_download', side_effect=fake_public):
+            self.deployer.publish(dist, targets)
+
+        writes = self.backend.live_writes()
+        moved_targets = [
+            bytes.fromhex(p['dirlist']).decode() + '/' + p['elid']
+            for _, p in writes
+        ]
+        # Assets come first, nested/404 HTML second, root index.html strictly last.
+        self.assertEqual(moved_targets[0], SITE + '/assets/new.js')
+        self.assertEqual(moved_targets[-1], SITE + '/index.html')
+        self.assertEqual(
+            set(moved_targets[1:-1]),
+            {SITE + '/404.html', SITE + '/about/index.html', SITE + '/prices/index.html'},
+        )
+        self.assertIn(SITE + '/about', self.backend.directories)
+        self.assertIn(SITE + '/prices', self.backend.directories)
+        self.assertEqual(self.backend.files[SITE + '/about/index.html'], (dist / 'about/index.html').read_bytes())
+        self.assertEqual(self.backend.files[SITE + '/prices/index.html'], (dist / 'prices/index.html').read_bytes())
+        self.deployer.cleanup()
+        self.assertFalse(any(f == 'file.delete' and p['plid'].startswith(SITE) for f, p in self.backend.calls))
+
+    def test_unplanned_or_dot_public_directories_and_files_always_denied(self):
+        self.stage()
+        self.deployer.backup()
+        self.assert_no_new_changes(lambda: self.deployer._mutate(
+            'file.new', {'plid': SITE, 'name': 'unplanned-dir', 'filetype': '1'}))
+        dist = self.prepare_dist()
+        (dist / '.hidden').mkdir()
+        (dist / '.hidden/index.html').write_bytes(b'secret')
+        self.assertEqual(plan_auto_diff(dist, {}), ['assets/new.js', 'assets/style.css', 'index.html'])
+        self.assert_no_new_changes(lambda: self.deployer.publish(dist, ['.hidden/index.html']))
+
+    def test_planned_directory_conflicting_with_file_or_symlink_stops_publish(self):
+        self.stage()
+        self.deployer.backup()
+        self.backend.files[SITE + '/about'] = b'not a dir'
+        dist = self.prepare_dist()
+        (dist / 'about').mkdir()
+        (dist / 'about/index.html').write_bytes(b'<h1>About</h1>')
+        self.assert_no_new_changes(lambda: self.deployer.publish(dist, ['about/index.html']))
+
+    def test_live_site_matches_detects_ssg_route_changes_and_accepts_canonical_urls(self):
+        dist = self.prepare_dist()
+        (dist / 'about').mkdir()
+        (dist / 'about/index.html').write_bytes(b'<h1>About v2</h1><script src="/assets/new.js"></script>')
+        (dist / 'sitemap.xml').write_bytes(b'<urlset/>')
+        (dist / 'robots.txt').write_bytes(b'User-agent: *\nAllow: /\n')
+
+        live = {
+            '/': (dist / 'index.html').read_bytes(),
+            '/about': (dist / 'about/index.html').read_bytes(),
+            '/assets/new.js': (dist / 'assets/new.js').read_bytes(),
+            '/assets/style.css': (dist / 'assets/style.css').read_bytes(),
+            '/sitemap.xml': (dist / 'sitemap.xml').read_bytes(),
+            '/robots.txt': (dist / 'robots.txt').read_bytes(),
+        }
+
+        def fake_public(path):
+            if path in ('/index.html', '/about/index.html'):
+                raise SafetyError('HTTP redirect refused')
+            if path not in live:
+                raise SafetyError('Not found')
+            return live[path]
+
+        with patch('deploy_hosting.public_download', side_effect=fake_public):
+            self.assertTrue(live_site_matches(dist))
+            live['/about'] = b'<h1>Stale About</h1>'
+            self.assertFalse(live_site_matches(dist))
+
+        # Unexpected redirect on non-index assets still fails verification.
+        with patch('deploy_hosting.public_download', side_effect=SafetyError('HTTP redirect refused')):
+            self.assertFalse(live_site_matches(dist))
+
 
 if __name__ == '__main__':
     unittest.main()

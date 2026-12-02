@@ -109,16 +109,20 @@ jobs:
               with urllib.request.urlopen(req, context=ctx, timeout=30) as resp:
                   return resp.status, resp.headers.get('Content-Type', ''), resp.read()
 
-          status, ctype, body = fetch('/index.html')
-          assert status == 200, f'/index.html status {status}'
+          status, ctype, body = fetch('/')
+          assert status == 200, f'/ status {status}'
           actual_index = hashlib.sha256(body).hexdigest()
-          assert actual_index == expected_index, f'index.html mismatch: {actual_index} != {expected_index}'
-          print(f'OK /index.html sha256={actual_index}')
+          assert actual_index == expected_index, f'root index.html mismatch: {actual_index} != {expected_index}'
+          print(f'OK / sha256={actual_index}')
 
-          for route in ['/', '/prices', '/prepare', '/official', '/stay']:
-              status, ctype, _ = fetch(route)
+          for route in ['/about', '/prices', '/prepare', '/official', '/stay']:
+              status, ctype, route_body = fetch(route)
               assert status == 200, f'{route} status {status}'
-              print(f'OK {route} status={status} type={ctype}')
+              route_file = pathlib.Path('dist') / route.lstrip('/') / 'index.html'
+              expected_route = hashlib.sha256(route_file.read_bytes()).hexdigest()
+              actual_route = hashlib.sha256(route_body).hexdigest()
+              assert actual_route == expected_route, f'{route} mismatch: {actual_route} != {expected_route}'
+              print(f'OK {route} status={status} type={ctype} sha256={actual_route}')
 
           for doc in ['/docs/grafik-zaezdov-2027.pdf', '/docs/grafik-zaezdov-2026.pdf', '/docs/preyskurant-2026.pdf']:
               status, ctype, doc_body = fetch(doc)

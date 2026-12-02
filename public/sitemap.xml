@@ -1,18 +1,18 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://star40.ru/</loc><changefreq>monthly</changefreq><priority>1.0</priority></url>
-  <url><loc>https://star40.ru/about</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://star40.ru/treatment</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://star40.ru/procedures</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
-  <url><loc>https://star40.ru/doctors</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
-  <url><loc>https://star40.ru/stay</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
-  <url><loc>https://star40.ru/prepare</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
-  <url><loc>https://star40.ru/prices</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
-  <url><loc>https://star40.ru/official</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
-  <url><loc>https://star40.ru/news</loc><changefreq>weekly</changefreq><priority>0.5</priority></url>
-  <url><loc>https://star40.ru/contacts</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
-  <url><loc>https://star40.ru/privacy</loc><changefreq>yearly</changefreq><priority>0.4</priority></url>
-  <url><loc>https://star40.ru/accessibility</loc><changefreq>yearly</changefreq><priority>0.4</priority></url>
-  <url><loc>https://star40.ru/quality</loc><changefreq>yearly</changefreq><priority>0.4</priority></url>
-  <url><loc>https://star40.ru/anti-corruption</loc><changefreq>yearly</changefreq><priority>0.4</priority></url>
+  <url><loc>https://star40.ru/</loc><lastmod>2026-08-02</lastmod><changefreq>monthly</changefreq><priority>1.0</priority></url>
+  <url><loc>https://star40.ru/about</loc><lastmod>2026-08-02</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://star40.ru/treatment</loc><lastmod>2026-08-02</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://star40.ru/procedures</loc><lastmod>2026-08-02</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://star40.ru/doctors</loc><lastmod>2026-10-26</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://star40.ru/stay</loc><lastmod>2026-08-02</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://star40.ru/prepare</loc><lastmod>2026-11-29</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://star40.ru/prices</loc><lastmod>2026-11-29</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://star40.ru/official</loc><lastmod>2026-11-29</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
+  <url><loc>https://star40.ru/news</loc><lastmod>2026-08-02</lastmod><changefreq>weekly</changefreq><priority>0.5</priority></url>
+  <url><loc>https://star40.ru/contacts</loc><lastmod>2026-08-02</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
+  <url><loc>https://star40.ru/privacy</loc><lastmod>2026-08-02</lastmod><changefreq>yearly</changefreq><priority>0.4</priority></url>
+  <url><loc>https://star40.ru/accessibility</loc><lastmod>2026-08-02</lastmod><changefreq>yearly</changefreq><priority>0.4</priority></url>
+  <url><loc>https://star40.ru/quality</loc><lastmod>2026-08-02</lastmod><changefreq>yearly</changefreq><priority>0.4</priority></url>
+  <url><loc>https://star40.ru/anti-corruption</loc><lastmod>2026-08-02</lastmod><changefreq>yearly</changefreq><priority>0.4</priority></url>
 </urlset>

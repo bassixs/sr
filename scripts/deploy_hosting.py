@@ -165,6 +165,7 @@ class Deployer:
         self._backup_directory = None
         self._backup = None
         self._plan = {}
+        self._planned_dirs = set()
         self._cleaning = False
 
     def request(self, func, **params):
@@ -235,11 +236,22 @@ class Deployer:
                         'Cleanup file changed')
         elif func == 'file.new':
             target = child(parent, params['name'])
-            require(parent == '/' and params['filetype'] == '1'
-                    and target in (self._stage, self._backup_directory)
-                    and (STAGE_PATTERN.fullmatch(target) or BACKUP_PATTERN.fullmatch(target)),
-                    'Only new non-public tool directories may be created')
-            require(params['name'] not in self.listing('/'), 'Directory already exists')
+            if parent == '/':
+                require(params['filetype'] == '1'
+                        and target in (self._stage, self._backup_directory)
+                        and (STAGE_PATTERN.fullmatch(target) or BACKUP_PATTERN.fullmatch(target)),
+                        'Only new non-public tool directories may be created')
+                require(params['name'] not in self.listing('/'), 'Directory already exists')
+            else:
+                require(is_public(parent) and is_public(target)
+                        and target.startswith(SITE + '/')
+                        and params.get('filetype') == '1'
+                        and not params['name'].startswith('.'),
+                        'Only planned non-dot site subdirectories may be created')
+                self._backup_valid()
+                require(target in self._planned_dirs, 'Unplanned public directory')
+                self._real_directory(parent)
+                require(params['name'] not in self.listing(parent), 'Directory already exists')
         elif func == 'file.upload':
             require(self._stage_created and parent == self._stage and STAGE_PATTERN.fullmatch(parent),
                     'Upload only to owned stage')
@@ -426,6 +438,28 @@ class Deployer:
         self._backup_valid()
         return self._backup
 
+    def _ensure_planned_dir(self, target_dir):
+        """Create any missing planned subdirectories along target_dir inside SITE."""
+        if target_dir == SITE:
+            self._real_directory(SITE)
+            return
+        require(target_dir.startswith(SITE + '/') and target_dir in self._planned_dirs,
+                'Unplanned directory path')
+        parts = target_dir[len(SITE) + 1:].split('/')
+        current = SITE
+        self._real_directory(current)
+        for part in parts:
+            require(bool(part) and not part.startswith('.'), 'Dot directory forbidden')
+            nxt = child(current, part)
+            entries = self.listing(current)
+            existing = entries.get(part)
+            if existing is None:
+                self._mutate('file.new', {'plid': current, 'name': part, 'filetype': '1'})
+                self._real_directory(nxt)
+            else:
+                require(existing == 'dir', 'Planned directory conflicts with file or link')
+            current = nxt
+
     def publish(self, dist, paths):
         dist = pathlib.Path(dist).resolve()
         require(self._stage is not None, 'Create stage first')
@@ -434,32 +468,47 @@ class Deployer:
         prepared = []
         for path in paths:
             target = remote_path(SITE + '/' + path)
+            parts = pathlib.PurePosixPath(path).parts
+            require(parts and not any(part.startswith('.') for part in parts),
+                    'Source, secret or unsupported file refused')
             local = (dist / path).resolve()
             require(local.is_relative_to(dist) and local.is_file(), 'File must come from dist')
-            require(not pathlib.PurePosixPath(path).name.startswith('.') and
-                    local.suffix.lower() in ALLOWED_EXTENSIONS,
+            require(local.suffix.lower() in ALLOWED_EXTENSIONS,
                     'Source, secret or unsupported file refused')
-            # Flat staging names prevent recursive cleanup and ambiguous ownership.
             name = filename(local.name)
-            require(name not in self._owned_files, 'Duplicate staging name')
             content = local.read_bytes()
             self._plan[target] = {'staged': name, 'sha256': digest(content)}
-            self._upload(name, content)
+            parent_posix = pathlib.PurePosixPath(target).parent
+            while str(parent_posix) != SITE:
+                self._planned_dirs.add(str(parent_posix))
+                parent_posix = parent_posix.parent
             prepared.append((path, target, name, content))
-        for path, target, name, content in sorted(prepared, key=lambda item: item[0] == 'index.html'):
-            if path == 'index.html':
+
+        # Upload non-HTML assets first, then nested HTML routes, and root index.html strictly last.
+        ordered = sorted(
+            prepared,
+            key=lambda item: (0 if not item[0].endswith('.html') else (2 if item[0] == 'index.html' else 1), item[0]),
+        )
+        for path, target, name, content in ordered:
+            parent_dir = str(pathlib.PurePosixPath(target).parent)
+            self._ensure_planned_dir(parent_dir)
+            if path.endswith('.html'):
                 for resource in re.findall(r'(?:src|href)="(/assets/[^"?#]+)"', content.decode('utf-8')):
                     expected = (dist / resource[1:]).read_bytes()
                     require(public_download(resource) == expected, 'HTML resource not yet available')
+            # Upload and move one file at a time so same-name files across directories (e.g. */index.html)
+            # never collide in the flat non-recursive staging root.
+            self._upload(name, content)
             self._mutate('file.copyto', {'plid': self._stage, 'elid': name,
-                                        'dirlist': str(pathlib.PurePosixPath(target).parent).encode().hex(),
+                                        'dirlist': parent_dir.encode().hex(),
                                         'choose_method': 'move', 'choose_folder': 'existing_folder',
                                         'task_files': 'overwrite', 'goto': 'off'})
+            if not _poll_until(lambda: name not in self.listing(self._stage)):
+                raise SafetyError('Stage move did not remove source file')
             del self._owned_files[name]
-            parent_dir = str(pathlib.PurePosixPath(target).parent)
             require(_poll_until(lambda: self.download(parent_dir, name) == content),
                     'Live binary verification failed')
-            require(_poll_until(lambda: public_download('/' + path) == content),
+            require(_poll_until(lambda: verify_public_bytes(path, content)),
                     'Public binary verification failed')
 
     def cleanup(self):
@@ -491,6 +540,29 @@ def public_download(path):
         return response.read()
 
 
+def public_candidate_urls(rel):
+    """Return allowed read-only HTTPS candidate URLs for verifying a published dist file."""
+    if rel == 'index.html':
+        return ['/index.html', '/']
+    if rel.endswith('/index.html'):
+        clean = '/' + rel[:-len('/index.html')]
+        return ['/' + rel, clean]
+    return ['/' + rel]
+
+
+def verify_public_bytes(rel, expected):
+    """Verify exact published bytes via NoRedirect HTTPS, allowing clean canonical index.html rewrites."""
+    candidates = public_candidate_urls(rel)
+    for index, url in enumerate(candidates):
+        try:
+            return public_download(url) == expected
+        except SafetyError as error:
+            if 'HTTP redirect refused' in str(error) and index + 1 < len(candidates):
+                continue
+            raise
+    return False
+
+
 def plan_auto_diff(dist, backup_files):
     """Select only new or changed allowed dist files compared to the verified server backup."""
     dist_path = pathlib.Path(dist).resolve()
@@ -498,27 +570,36 @@ def plan_auto_diff(dist, backup_files):
     targets = []
     for local in sorted((p for p in dist_path.rglob('*') if p.is_file()),
                         key=lambda p: p.relative_to(dist_path).as_posix()):
-        if local.name.startswith('.') or local.suffix.lower() not in ALLOWED_EXTENSIONS:
-            continue
         rel = local.relative_to(dist_path).as_posix()
+        parts = pathlib.PurePosixPath(rel).parts
+        if any(part.startswith('.') for part in parts) or local.suffix.lower() not in ALLOWED_EXTENSIONS:
+            continue
         if backup_files.get(rel) != digest(local.read_bytes()):
             targets.append(rel)
     return targets
 
 
 def live_site_matches(dist):
-    """Check via read-only public HTTPS whether index.html, entry assets and docs already match dist."""
+    """Check via read-only public HTTPS whether HTML routes, entry assets, SEO files and docs match dist."""
     dist_path = pathlib.Path(dist).resolve()
     index_path = dist_path / 'index.html'
     if not index_path.is_file():
         return False
     try:
-        index_html = index_path.read_text(encoding='utf-8')
         candidates = ['index.html']
-        for asset in re.findall(r'(?:src|href)="(/assets/[^"?#]+)"', index_html):
-            rel = asset[1:]
-            if rel not in candidates:
-                candidates.append(rel)
+        for seo_file in ('sitemap.xml', 'robots.txt'):
+            if (dist_path / seo_file).is_file():
+                candidates.append(seo_file)
+        for html_file in sorted((p for p in dist_path.rglob('*.html') if p.is_file()),
+                                key=lambda p: p.relative_to(dist_path).as_posix()):
+            rel = html_file.relative_to(dist_path).as_posix()
+            if not any(part.startswith('.') for part in pathlib.PurePosixPath(rel).parts):
+                if rel not in candidates:
+                    candidates.append(rel)
+                for asset in re.findall(r'(?:src|href)="(/assets/[^"?#]+)"', html_file.read_text(encoding='utf-8')):
+                    asset_rel = asset[1:]
+                    if asset_rel not in candidates:
+                        candidates.append(asset_rel)
         docs_dir = dist_path / 'docs'
         if docs_dir.is_dir():
             for doc in sorted((p for p in docs_dir.rglob('*') if p.is_file()),
@@ -527,7 +608,7 @@ def live_site_matches(dist):
                     candidates.append(doc.relative_to(dist_path).as_posix())
         for rel in candidates:
             local = dist_path / rel
-            if not local.is_file() or public_download('/' + rel) != local.read_bytes():
+            if not local.is_file() or not verify_public_bytes(rel, local.read_bytes()):
                 return False
         return True
     except Exception:

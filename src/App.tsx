@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactElement, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type ReactElement, type ReactNode } from 'react';
 import heroImage from '../photo/1.webp';
 import forestImage from '../photo/2.webp';
 import treatmentImage from '../photo/3.webp';
@@ -78,6 +78,7 @@ import {
 } from './content';
 import { SanatoriumGallery } from './gallery';
 import { getActiveScheduleRows, getMoscowDateKey, getMsUntilNextMoscowMidnight } from './schedule';
+import { getBreadcrumbJsonLd, getCanonicalHref, getRouteMeta } from './seo';
 
 const basePath = import.meta.env.BASE_URL.replace(/\/$/, '');
 const primaryNavPaths = ['/', '/about', '/treatment', '/procedures', '/doctors', '/stay', '/prepare', '/contacts'];
@@ -96,24 +97,6 @@ const footerNavigation = [
     paths: ['/official', '/privacy', '/accessibility', '/quality', '/anti-corruption', '/news'],
   },
 ];
-const routeDescriptions: Record<string, string> = {
-  '/': 'Калужский санаторий Звездный: лечение, процедуры, врачи, проживание, цены, документы и официальная информация для гостей.',
-  '/about': 'Информация о Калужском санатории Звездный: лечебная база, лесная территория, инфраструктура, история и особенности санаторного восстановления.',
-  '/treatment': 'Программы и профили лечения в санатории Звездный: кому подходит курс, как назначаются процедуры и какие ограничения важно учитывать.',
-  '/procedures': 'Процедуры санатория Звездный: водолечение, ЛФК, физиотерапия, массаж, природные факторы и правила назначения врачом.',
-  '/doctors': 'Врачи и персонал санатория Звездный: как устроено медицинское сопровождение, какие роли есть в команде и какие данные нужны для карточек специалистов.',
-  '/stay': 'Проживание, питание и инфраструктура санатория Звездный: распорядок дня, номера, лечебное питание и условия пребывания.',
-  '/prepare': 'Подготовка к заезду в санаторий Звездный: документы, санаторно-курортная карта, правила пребывания и практические подсказки для гостей.',
-  '/prices': 'Цены, путевки и график заездов санатория Звездный на 2027 год: действующий прейскурант 2026 года, платные услуги и официальные документы.',
-  '/official': 'Официальная информация санатория Звездный: лицензия, устав, ЕГРЮЛ, реквизиты, права пациента, контролирующие органы и платные услуги.',
-  '/news': 'Новости санатория Звездный, объявления, материалы о здоровье, графиках, профилактике и жизни учреждения.',
-  '/contacts': 'Контактные данные и адреса Калужского санатория Звездный, а также быстрые ссылки на документы и правила для гостей.',
-  ...Object.fromEntries(legalPages.map((page) => [page.path, page.intro])),
-};
-
-function getRouteDescription(path: string) {
-  return routeDescriptions[path] ?? routeDescriptions['/'];
-}
 
 function setMetaByName(name: string, content: string) {
   let element = document.querySelector<HTMLMetaElement>(`meta[name="${name}"]`);
@@ -125,6 +108,10 @@ function setMetaByName(name: string, content: string) {
   }
 
   element.content = content;
+}
+
+function removeMetaByName(name: string) {
+  document.querySelector<HTMLMetaElement>(`meta[name="${name}"]`)?.remove();
 }
 
 function setMetaByProperty(property: string, content: string) {
@@ -139,6 +126,10 @@ function setMetaByProperty(property: string, content: string) {
   element.content = content;
 }
 
+function removeMetaByProperty(property: string) {
+  document.querySelector<HTMLMetaElement>(`meta[property="${property}"]`)?.remove();
+}
+
 function setCanonical(href: string) {
   let element = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
 
@@ -149,6 +140,28 @@ function setCanonical(href: string) {
   }
 
   element.href = href;
+}
+
+function removeCanonical() {
+  document.querySelector<HTMLLinkElement>('link[rel="canonical"]')?.remove();
+}
+
+function setBreadcrumbJsonLd(path: string) {
+  const existing = document.querySelector<HTMLScriptElement>('script[data-seo-breadcrumbs]');
+  const breadcrumb = getBreadcrumbJsonLd(path);
+
+  if (!breadcrumb) {
+    existing?.remove();
+    return;
+  }
+
+  const script = existing ?? document.createElement('script');
+  script.type = 'application/ld+json';
+  script.setAttribute('data-seo-breadcrumbs', '1');
+  script.textContent = JSON.stringify(breadcrumb);
+  if (!existing) {
+    document.head.appendChild(script);
+  }
 }
 
 function normalizePath(pathname: string) {
@@ -166,12 +179,24 @@ function normalizePath(pathname: string) {
 }
 
 function getHref(path: string) {
-  const normalized = path === '/' ? '/' : path;
-  return `${basePath}${normalized}`;
+  return getCanonicalHref(path, basePath);
 }
 
-function useMoscowDateKey() {
-  const [moscowDateKey, setMoscowDateKey] = useState(() => getMoscowDateKey());
+function handleInternalLinkClick(
+  event: MouseEvent<HTMLAnchorElement>,
+  path: string,
+  onNavigate: (path: string) => void,
+) {
+  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) {
+    return;
+  }
+
+  event.preventDefault();
+  onNavigate(path);
+}
+
+function useMoscowDateKey(initialDateKey?: string) {
+  const [moscowDateKey, setMoscowDateKey] = useState(() => initialDateKey || getMoscowDateKey());
 
   useEffect(() => {
     let timeoutId = 0;
@@ -204,16 +229,18 @@ function useMoscowDateKey() {
   return moscowDateKey;
 }
 
-function App() {
-  const [currentPath, setCurrentPath] = useState(() => normalizePath(window.location.pathname));
-  const moscowDateKey = useMoscowDateKey();
-  const [accessible, setAccessible] = useState(() => {
-    try {
-      return localStorage.getItem('accessible') === '1';
-    } catch {
-      return false;
-    }
-  });
+export type AppProps = {
+  initialPath?: string;
+  initialDateKey?: string;
+};
+
+function App({ initialPath, initialDateKey }: AppProps = {}) {
+  const [currentPath, setCurrentPath] = useState(() =>
+    normalizePath(initialPath ?? (typeof window !== 'undefined' ? window.location.pathname : '/')),
+  );
+  const moscowDateKey = useMoscowDateKey(initialDateKey);
+  const [accessible, setAccessible] = useState(false);
+  const [accessibleReady, setAccessibleReady] = useState(false);
 
   useEffect(() => {
     const onPopState = () => setCurrentPath(normalizePath(window.location.pathname));
@@ -222,13 +249,28 @@ function App() {
   }, []);
 
   useEffect(() => {
+    try {
+      if (localStorage.getItem('accessible') === '1') {
+        setAccessible(true);
+      }
+    } catch {
+      /* localStorage может быть недоступен — игнорируем */
+    } finally {
+      setAccessibleReady(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!accessibleReady) {
+      return;
+    }
     document.documentElement.classList.toggle('accessible-mode', accessible);
     try {
       localStorage.setItem('accessible', accessible ? '1' : '0');
     } catch {
       /* localStorage может быть недоступен — игнорируем */
     }
-  }, [accessible]);
+  }, [accessible, accessibleReady]);
 
   useEffect(() => {
     const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -236,20 +278,26 @@ function App() {
   }, [currentPath]);
 
   useEffect(() => {
-    const siteTitle = 'Калужский санаторий Звездный — официальный информационный сайт';
-    const route = routes.find((item) => item.path === currentPath);
-    const title = route && currentPath !== '/' ? `${route.label} — Калужский санаторий Звездный` : siteTitle;
-    const description = getRouteDescription(currentPath);
-    const canonicalUrl = new URL(getHref(currentPath), window.location.origin).toString();
+    const meta = getRouteMeta(currentPath);
 
-    document.title = title;
-    setMetaByName('description', description);
-    setMetaByName('twitter:title', title);
-    setMetaByName('twitter:description', description);
-    setMetaByProperty('og:title', title);
-    setMetaByProperty('og:description', description);
-    setMetaByProperty('og:url', canonicalUrl);
-    setCanonical(canonicalUrl);
+    document.title = meta.title;
+    setMetaByName('description', meta.description);
+    setMetaByName('twitter:title', meta.title);
+    setMetaByName('twitter:description', meta.description);
+    setMetaByProperty('og:title', meta.title);
+    setMetaByProperty('og:description', meta.description);
+
+    if (meta.isNotFound) {
+      setMetaByName('robots', 'noindex');
+      removeMetaByProperty('og:url');
+      removeCanonical();
+    } else {
+      removeMetaByName('robots');
+      setMetaByProperty('og:url', meta.canonicalUrl);
+      setCanonical(meta.canonicalUrl);
+    }
+
+    setBreadcrumbJsonLd(currentPath);
   }, [currentPath]);
 
   useEffect(() => {
@@ -322,10 +370,7 @@ function Breadcrumbs({ currentPath, onNavigate }: { currentPath: string; onNavig
       <div className="container breadcrumbs-inner">
         <a
           href={getHref('/')}
-          onClick={(event) => {
-            event.preventDefault();
-            onNavigate('/');
-          }}
+          onClick={(event) => handleInternalLinkClick(event, '/', onNavigate)}
         >
           Главная
         </a>
@@ -353,10 +398,7 @@ function Header({ activePath, accessible, onToggleAccessible, onNavigate }: Navi
         <a
           className="brand"
           href={getHref('/')}
-          onClick={(event) => {
-            event.preventDefault();
-            onNavigate('/');
-          }}
+          onClick={(event) => handleInternalLinkClick(event, '/', onNavigate)}
           aria-label="Калужский санаторий Звездный"
         >
           <img className="brand-mark" src={`${basePath}/brand-emblem.png`} alt="" />
@@ -414,10 +456,7 @@ function NavLink({
       className={item.path === activePath ? 'is-active' : undefined}
       href={getHref(item.path)}
       aria-current={item.path === activePath ? 'page' : undefined}
-      onClick={(event) => {
-        event.preventDefault();
-        onNavigate(item.path);
-      }}
+      onClick={(event) => handleInternalLinkClick(event, item.path, onNavigate)}
     >
       {item.label}
     </a>
@@ -435,7 +474,7 @@ function getDelay(index: number): CSSProperties {
 
 function AnimatedStat({ value, delay = 0 }: { value: string; delay?: number }) {
   const elementRef = useRef<HTMLElement | null>(null);
-  const [displayValue, setDisplayValue] = useState(() => value.replace(/\d+/u, '0'));
+  const [displayValue, setDisplayValue] = useState(value);
 
   useEffect(() => {
     const element = elementRef.current;
@@ -523,12 +562,20 @@ function HomePage({ onNavigate }: PageProps) {
               ))}
             </div>
             <div className="hero-actions">
-              <button className="button button-primary" type="button" onClick={() => onNavigate('/treatment')}>
+              <a
+                className="button button-primary"
+                href={getHref('/treatment')}
+                onClick={(event) => handleInternalLinkClick(event, '/treatment', onNavigate)}
+              >
                 Посмотреть программы
-              </button>
-              <button className="button button-secondary" type="button" onClick={() => onNavigate('/prepare')}>
+              </a>
+              <a
+                className="button button-secondary"
+                href={getHref('/prepare')}
+                onClick={(event) => handleInternalLinkClick(event, '/prepare', onNavigate)}
+              >
                 Документы перед заездом
-              </button>
+              </a>
             </div>
           </div>
           <aside className="hero-scene-note" aria-label="Ключевая особенность санатория">
@@ -547,10 +594,10 @@ function HomePage({ onNavigate }: PageProps) {
           />
           <div className="task-link-grid">
             {homeTaskLinks.map((item, index) => (
-              <button
+              <a
                 key={item.title}
-                type="button"
-                onClick={() => onNavigate(taskPaths[index])}
+                href={getHref(taskPaths[index])}
+                onClick={(event) => handleInternalLinkClick(event, taskPaths[index], onNavigate)}
                 aria-label={`${item.title}: перейти в раздел ${item.meta}`}
                 data-animate
                 style={getDelay(index)}
@@ -558,7 +605,7 @@ function HomePage({ onNavigate }: PageProps) {
                 {item.meta ? <span>{item.meta}</span> : null}
                 <strong>{item.title}</strong>
                 <em>{item.text}</em>
-              </button>
+              </a>
             ))}
           </div>
         </div>
@@ -1444,16 +1491,16 @@ function OfficialPage({ onNavigate, moscowDateKey }: PageProps) {
           />
           <div className="legal-links">
             {legalPages.map((page, index) => (
-              <button
+              <a
                 key={page.path}
-                type="button"
-                onClick={() => onNavigate(page.path)}
+                href={getHref(page.path)}
+                onClick={(event) => handleInternalLinkClick(event, page.path, onNavigate)}
                 data-animate
                 style={getDelay(index)}
               >
                 <strong>{page.label}</strong>
                 <span>{page.title}</span>
-              </button>
+              </a>
             ))}
           </div>
         </div>
@@ -1549,15 +1596,15 @@ function ContactsPage({ onNavigate }: PageProps) {
               { label: 'Обращения граждан', path: '/anti-corruption' },
               { label: 'Доступная среда', path: '/accessibility' },
             ].map((item, index) => (
-              <button
+              <a
                 key={item.path}
-                type="button"
-                onClick={() => onNavigate(item.path)}
+                href={getHref(item.path)}
+                onClick={(event) => handleInternalLinkClick(event, item.path, onNavigate)}
                 data-animate
                 style={getDelay(index)}
               >
                 {item.label}
-              </button>
+              </a>
             ))}
           </div>
         </div>
@@ -1690,9 +1737,13 @@ function NotFoundPage({ onNavigate }: PageProps) {
         <span className="eyebrow">404</span>
         <h1>Такой страницы пока нет</h1>
         <p>Вернитесь на главную или выберите нужный раздел в навигации.</p>
-        <button className="button button-primary" type="button" onClick={() => onNavigate('/')}>
+        <a
+          className="button button-primary"
+          href={getHref('/')}
+          onClick={(event) => handleInternalLinkClick(event, '/', onNavigate)}
+        >
           На главную
-        </button>
+        </a>
       </div>
     </section>
   );
@@ -1928,10 +1979,7 @@ function Footer({ onNavigate }: { onNavigate: (path: string) => void }) {
                   <a
                     key={route.path}
                     href={getHref(route.path)}
-                    onClick={(event) => {
-                      event.preventDefault();
-                      onNavigate(route.path);
-                    }}
+                    onClick={(event) => handleInternalLinkClick(event, route.path, onNavigate)}
                   >
                     {route.label}
                   </a>
