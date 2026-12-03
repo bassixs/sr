@@ -16,7 +16,7 @@ description: >-
 
 ## 2. Условия применения
 
-- При любом обновлении данных в `src/content.ts`, подписей галереи в `public/media/gallery/manifest.json`, метаописаний маршрутов (`routeDescriptions` в `src/App.tsx`), `index.html`, `public/robots.txt` и `public/sitemap.xml`.
+- При любом обновлении данных в `src/content.ts`, подписей галереи в `public/media/gallery/manifest.json`, метаописаний маршрутов (`routeTitles` и `routeDescriptions` в `src/seo.ts`), `index.html`, `public/robots.txt` и `public/sitemap.xml`.
 - При переносе сведений из официальных PDF/XML-документов (`public/docs/`) и письменных ответов заказчика по `ЗАПРОС_ДАННЫХ_У_ЗАКАЗЧИКА.md`.
 - При подготовке новых записей для раздела `/news` и редакционной проверке страниц на достоверность и соответствие тону.
 - При аудите SEO-метаданных, Open Graph, Twitter Card и JSON-LD `MedicalOrganization` в `index.html`.
@@ -25,7 +25,7 @@ description: >-
 ## 3. Границы ответственности
 
 - Скилл регулирует работу роли `20` (`content-seo`) и контентные проверки ролей `00` и `30`.
-- Разрешённая область изменений: `src/content.ts`, `public/media/gallery/manifest.json`, `public/sitemap.xml`, `public/robots.txt`, SEO-блоки `index.html`, `routeDescriptions` в `src/App.tsx` (только при явном указании в `scope`) и контент-документация.
+- Разрешённая область изменений: `src/content.ts`, `public/media/gallery/manifest.json`, `public/sitemap.xml`, `public/robots.txt`, SEO-блоки `index.html`, `routeTitles`/`routeDescriptions` в `src/seo.ts` (только при явном указании в `scope`) и контент-документация.
 - Скилл **не** регламентирует UI-вёрстку и CSS (`src/styles.css`), инфраструктуру публикации (`scripts/`, `.github/`, `.htaccess`), перекодирование бинарных активов (`public/docs/*`, `public/media/**/*.webp`) и самостоятельное толкование юридических норм (см. `star40-compliance`).
 - Роль `20` не запускает shell-команды и передаёт проверку сборки и структуры (`npm run check`) роли `00`.
 
@@ -54,7 +54,7 @@ description: >-
 3. При работе с `/prices` и `/official` сверить суммы, коды услуг (`withCode`), единицы и `vat` с `preyskurant-2026.pdf`, а периоды и категории заездов — с основным графиком `grafik-zaezdov-2027.pdf` и переходным/архивным `grafik-zaezdov-2026.pdf` (переключается по `getMoscowDateKey()` и `getOfficialDocuments(moscowDateKey)`).
 4. При работе с `/news` проверить формат даты (`ДД месяц ГГГГ`), событийную достоверность и отсутствие рекламных призывов; при обновлении галереи — сопоставить номера снимков в `public/media/gallery/manifest.json` без изменения `.webp`.
 5. Подготовить текст по правилам `./references/editorial-guide.md`: проверить спокойный тон, медицинские формулировки, точное написание ФИО и должностей, текстовый формат контактов и отсутствие ИИ-штампов.
-6. Проверить согласованность заголовков, `routeDescriptions` (`src/App.tsx`), `index.html` и `public/sitemap.xml`, а также смежных разделов (`/treatment`, `/procedures`, `/prepare`, `/prices`, `/official`).
+6. Проверить согласованность заголовков, `routeTitles`/`routeDescriptions` (`src/seo.ts`), `index.html` и `public/sitemap.xml`, а также смежных разделов (`/treatment`, `/procedures`, `/prepare`, `/prices`, `/official`).
 7. Запросить у роли `00` запуск `npm run check` (роль `20` не имеет терминала).
 
 ## 7. Обязательные требования
@@ -113,7 +113,7 @@ description: >-
 - для наполнения раздела (`/doctors`, `/accessibility`, `/quality`, `/anti-corruption`, `/news`) нет подтверждённых материалов от заказчика;
 - в исходном документе выявлена неоднозначность (по аналогии с `А1–А3`), требующая официального письменного разъяснения;
 - при обновлении галереи отсутствуют разрешения на публикацию снимков с людьми (`Б5`);
-- требуется изменение компонентов интерфейса (`src/App.tsx`, кроме `routeDescriptions` при наличии в `scope`), стилей (`src/styles.css`) или конфигурации сборки.
+- требуется изменение компонентов интерфейса (`src/App.tsx`), стилей (`src/styles.css`) или конфигурации сборки.
 
 ## 13. Источники и дополнительные материалы
 

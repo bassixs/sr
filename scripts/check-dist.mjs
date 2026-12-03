@@ -76,6 +76,9 @@ for (const routePath of allRoutes) {
   assert.equal(ogUrl, expectedCanonical, `Wrong og:url in ${relFile}`);
 
   assert.ok(html.includes('"@type":"MedicalOrganization"'), `Missing MedicalOrganization JSON-LD in ${relFile}`);
+  assert.ok(html.includes('"@type":"WebSite"'), `Missing WebSite JSON-LD in ${relFile}`);
+  assert.ok(html.includes('"@type":"WebPage"'), `Missing WebPage JSON-LD in ${relFile}`);
+  assert.ok(html.includes('Л041-01158-40/00355687'), `Missing confirmed license in MedicalOrganization JSON-LD in ${relFile}`);
   if (routePath !== '/') {
     assert.ok(html.includes('"@type":"BreadcrumbList"'), `Missing BreadcrumbList JSON-LD in ${relFile}`);
   } else {
@@ -113,7 +116,15 @@ assert.ok(existsSync(notFoundPath), 'Missing dist/404.html');
 const notFoundHtml = readFileSync(notFoundPath, 'utf8');
 assert.ok(notFoundHtml.includes('<meta name="robots" content="noindex"'), 'dist/404.html must include noindex');
 assert.ok(!notFoundHtml.includes('rel="canonical"'), 'dist/404.html must not include canonical');
+assert.ok(!notFoundHtml.includes('"@type":"WebPage"'), 'dist/404.html must not include WebPage JSON-LD');
 assert.ok(notFoundHtml.includes('Такой страницы пока нет'), 'dist/404.html must include prerendered 404 content');
 assert.ok(!notFoundHtml.includes('<button class="button button-primary"'), 'dist/404.html CTA must use <a>');
 
-console.log(`Проверка dist SSG пройдена: ${allRoutes.length} маршрутов + 404.html`);
+// Проверка robots.txt в dist
+const robotsPath = resolve(distDir, 'robots.txt');
+assert.ok(existsSync(robotsPath), 'Missing dist/robots.txt');
+const robotsTxt = readFileSync(robotsPath, 'utf8');
+assert.ok(robotsTxt.includes('Clean-param:'), 'dist/robots.txt must include Yandex Clean-param');
+assert.ok(robotsTxt.includes('Sitemap: https://star40.ru/sitemap.xml'), 'dist/robots.txt must include Sitemap');
+
+console.log(`Проверка dist SSG пройдена: ${allRoutes.length} маршрутов + 404.html + robots.txt`);

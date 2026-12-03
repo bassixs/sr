@@ -70,7 +70,14 @@ function verifyRenderedAssets(html, routeLabel) {
 }
 
 function renderDocument(templateHtml, routePath, renderRoute, buildDateKey, verificationTags) {
-  const { html: appHtml, meta, organizationJsonLd, breadcrumbJsonLd } = renderRoute(routePath, buildDateKey);
+  const {
+    html: appHtml,
+    meta,
+    organizationJsonLd,
+    websiteJsonLd,
+    webPageJsonLd,
+    breadcrumbJsonLd,
+  } = renderRoute(routePath, buildDateKey);
   const titleText = escapeHtmlText(meta.title);
   const descAttr = escapeHtmlAttr(meta.description);
   const canonicalAttr = escapeHtmlAttr(meta.canonicalUrl);
@@ -113,10 +120,22 @@ function renderDocument(templateHtml, routePath, renderRoute, buildDateKey, veri
     () => `<script type="application/ld+json" data-seo-org="1">\n      ${serializeJsonLd(organizationJsonLd)}\n    </script>`,
     'MedicalOrganization JSON-LD',
   );
+  doc = replaceOrThrow(
+    doc,
+    /<script\s+type="application\/ld\+json"\s+data-seo-website="1">[\s\S]*?<\/script>/,
+    () => `<script type="application/ld+json" data-seo-website="1">\n      ${serializeJsonLd(websiteJsonLd)}\n    </script>`,
+    'WebSite JSON-LD',
+  );
 
   if (meta.isNotFound) {
     doc = replaceOrThrow(doc, /\s*<link\s+rel="canonical"\s+href="[^"]*"\s*\/?>/, () => '', 'link[rel="canonical"]');
     doc = replaceOrThrow(doc, /\s*<meta\s+property="og:url"\s+content="[^"]*"\s*\/?>/, () => '', 'meta[property="og:url"]');
+    doc = replaceOrThrow(
+      doc,
+      /\s*<script\s+type="application\/ld\+json"\s+data-seo-webpage="1">[\s\S]*?<\/script>/,
+      () => '',
+      'WebPage JSON-LD',
+    );
   } else {
     doc = replaceOrThrow(
       doc,
@@ -129,6 +148,12 @@ function renderDocument(templateHtml, routePath, renderRoute, buildDateKey, veri
       /<meta\s+property="og:url"\s+content="[^"]*"\s*\/?>/,
       () => `<meta property="og:url" content="${canonicalAttr}" />`,
       'meta[property="og:url"]',
+    );
+    doc = replaceOrThrow(
+      doc,
+      /<script\s+type="application\/ld\+json"\s+data-seo-webpage="1">[\s\S]*?<\/script>/,
+      () => `<script type="application/ld+json" data-seo-webpage="1">\n      ${serializeJsonLd(webPageJsonLd)}\n    </script>`,
+      'WebPage JSON-LD',
     );
   }
 

@@ -62,8 +62,9 @@ npm.cmd run check
 
 Команда последовательно выполняет:
 1. `tsc -b` — строгая проверка TypeScript;
-2. `node scripts/check-site.mjs` — проверка обязательных файлов (`public/.htaccess`, `robots.txt`, `sitemap.xml`, `404.html`, `manifest.json`, `preyskurant-2026.pdf`, `grafik-zaezdov-2026.pdf`, `grafik-zaezdov-2027.pdf`), всех 153 фото и 153 миниатюр галереи (RIFF/WEBP заголовок и длина) и основных маршрутов в `sitemap.xml`;
-3. `vite build` — сборка production-бандла в `dist/`.
+2. `node scripts/check-site.mjs` — проверка обязательных файлов (`public/.htaccess`, `robots.txt`, `sitemap.xml`, `404.html`, `manifest.json`, `preyskurant-2026.pdf`, `grafik-zaezdov-2026.pdf`, `grafik-zaezdov-2027.pdf`), всех 153 фото и 153 миниатюр галереи (RIFF/WEBP заголовок и длина) и всех 15 маршрутов в `sitemap.xml`;
+3. `npm run build` (`tsc -b && vite build && node scripts/prerender.mjs`) — сборка production-бандла в `dist/` и SSG-пререндеринг 15 маршрутов (`dist/index.html`, 14 `dist/<route>/index.html`) + `dist/404.html`;
+4. `node scripts/check-dist.mjs` — проверка наличия и полноты HTML всех 15 маршрутов + `404.html`, уникальности `title`/`description`/`canonical`/`og:url`, JSON-LD (`MedicalOrganization`, `WebSite`, `WebPage`, `BreadcrumbList`), семантических `<a href>` вместо навигационных `<button>`, ассетов `/assets/*` и `Clean-param` в `dist/robots.txt`.
 
 Для проверки автоматического перехода графиков по дате в часовом поясе Москвы (`Europe/Moscow`) на граничных датах дополнительно выполняется:
 
@@ -80,7 +81,7 @@ python -B -m unittest discover -s scripts -p 'test_deploy_hosting.py' -v
 python scripts/deploy_hosting.py --help
 ```
 
-Ожидаемый результат: все 30 тестов `DeploySafetyTests` проходят со статусом `OK`, а `--help` завершается с кодом `0` без сетевых вызовов.
+Ожидаемый результат: все 34 теста `DeploySafetyTests` проходят со статусом `OK`, а `--help` завершается с кодом `0` без сетевых вызовов.
 
 ## 5. Локальная браузерная проверка (для UI/маршрутных задач)
 

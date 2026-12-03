@@ -78,7 +78,7 @@ import {
 } from './content';
 import { SanatoriumGallery } from './gallery';
 import { getActiveScheduleRows, getMoscowDateKey, getMsUntilNextMoscowMidnight } from './schedule';
-import { getBreadcrumbJsonLd, getCanonicalHref, getRouteMeta } from './seo';
+import { getBreadcrumbJsonLd, getCanonicalHref, getRouteMeta, getWebPageJsonLd } from './seo';
 
 const basePath = import.meta.env.BASE_URL.replace(/\/$/, '');
 const primaryNavPaths = ['/', '/about', '/treatment', '/procedures', '/doctors', '/stay', '/prepare', '/contacts'];
@@ -159,6 +159,24 @@ function setBreadcrumbJsonLd(path: string) {
   script.type = 'application/ld+json';
   script.setAttribute('data-seo-breadcrumbs', '1');
   script.textContent = JSON.stringify(breadcrumb);
+  if (!existing) {
+    document.head.appendChild(script);
+  }
+}
+
+function setWebPageJsonLd(path: string) {
+  const existing = document.querySelector<HTMLScriptElement>('script[data-seo-webpage]');
+  const webPage = getWebPageJsonLd(path);
+
+  if (!webPage) {
+    existing?.remove();
+    return;
+  }
+
+  const script = existing ?? document.createElement('script');
+  script.type = 'application/ld+json';
+  script.setAttribute('data-seo-webpage', '1');
+  script.textContent = JSON.stringify(webPage);
   if (!existing) {
     document.head.appendChild(script);
   }
@@ -297,6 +315,7 @@ function App({ initialPath, initialDateKey }: AppProps = {}) {
       setCanonical(meta.canonicalUrl);
     }
 
+    setWebPageJsonLd(currentPath);
     setBreadcrumbJsonLd(currentPath);
   }, [currentPath]);
 
@@ -344,7 +363,7 @@ function App({ initialPath, initialDateKey }: AppProps = {}) {
         Перейти к содержимому
       </a>
       <Header
-        activePath={activeRoute.path}
+        activePath={isKnownPage ? activeRoute.path : undefined}
         accessible={accessible}
         onToggleAccessible={() => setAccessible((value) => !value)}
         onNavigate={navigate}
