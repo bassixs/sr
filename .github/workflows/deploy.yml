@@ -55,6 +55,7 @@ jobs:
         with:
           name: site-dist
           path: dist
+          include-hidden-files: true
           retention-days: 1
 
   deploy:
@@ -68,6 +69,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Download dist artifact
         uses: actions/download-artifact@v4
@@ -91,39 +94,17 @@ jobs:
             --dist dist
             --state-dir "${RUNNER_TEMP}/star40-release-${GITHUB_RUN_ID}"
           )
-          if [ "${FORCE_DEPLOY}" != "true" ]; then
+          HTACCESS_CHANGED=false
+          if [ "${GITHUB_EVENT_NAME}" = "push" ] && [ -n "${{ github.event.before }}" ] && [ "${{ github.event.before }}" != "0000000000000000000000000000000000000000" ]; then
+            CHANGED_FILES=$(git diff --name-only "${{ github.event.before }}" "${{ github.sha }}")
+            if printf '%s\n' "${CHANGED_FILES}" | grep -qx 'public/.htaccess'; then
+              HTACCESS_CHANGED=true
+            fi
+          fi
+          if [ "${FORCE_DEPLOY}" != "true" ] && [ "${HTACCESS_CHANGED}" != "true" ]; then
             ARGS+=(--skip-if-live-matches)
           fi
           python3 scripts/deploy_hosting.py "${ARGS[@]}"
 
-      - name: Post-deploy HTTPS smoke verification
-        run: |
-          python3 - <<'EOF'
-          import hashlib, pathlib, ssl, urllib.request
-
-          ctx = ssl.create_default_context()
-          expected_index = hashlib.sha256(pathlib.Path('dist/index.html').read_bytes()).hexdigest()
-
-          def fetch(path):
-              req = urllib.request.Request('https://star40.ru' + path, method='GET')
-              with urllib.request.urlopen(req, context=ctx, timeout=30) as resp:
-                  return resp.status, resp.headers.get('Content-Type', ''), resp.read()
-
-          status, ctype, body = fetch('/index.html')
-          assert status == 200, f'/index.html status {status}'
-          actual_index = hashlib.sha256(body).hexdigest()
-          assert actual_index == expected_index, f'index.html mismatch: {actual_index} != {expected_index}'
-          print(f'OK /index.html sha256={actual_index}')
-
-          for route in ['/', '/prices', '/prepare', '/official', '/stay']:
-              status, ctype, _ = fetch(route)
-              assert status == 200, f'{route} status {status}'
-              print(f'OK {route} status={status} type={ctype}')
-
-          for doc in ['/docs/grafik-zaezdov-2027.pdf', '/docs/grafik-zaezdov-2026.pdf', '/docs/preyskurant-2026.pdf']:
-              status, ctype, doc_body = fetch(doc)
-              assert status == 200, f'{doc} status {status}'
-              assert 'application/pdf' in ctype.lower(), f'{doc} unexpected Content-Type {ctype}'
-              assert doc_body.startswith(b'%PDF-'), f'{doc} invalid PDF header'
-              print(f'OK {doc} status={status} bytes={len(doc_body)}')
-          EOF
+      - name: Post-deploy HTTPS & SEO verification (NoRedirect)
+        run: python3 scripts/verify-live-seo.py --dist dist --base-url https://star40.ru

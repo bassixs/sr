@@ -13,6 +13,7 @@ export function webpStructureError(bytes) {
   const expected = bytes.readUInt32LE(4) + 8;
   return bytes.length === expected ? null : `Неполный WebP: ${bytes.length} байт вместо ${expected}`;
 }
+
 const requiredFiles = [
   'public/.htaccess',
   'public/robots.txt',
@@ -26,6 +27,15 @@ const requiredFiles = [
 
 for (const file of requiredFiles) {
   if (!existsSync(resolve(root, file))) failures.push(`Отсутствует обязательный файл: ${file}`);
+}
+
+const htaccessPath = resolve(root, 'public/.htaccess');
+if (existsSync(htaccessPath)) {
+  const htBytes = readFileSync(htaccessPath);
+  const htText = htBytes.toString('utf8');
+  if (htBytes.includes(13)) failures.push('public/.htaccess содержит недопустимые переводы строк CRLF (\\r)');
+  if (!htText.includes('RewriteEngine On')) failures.push('public/.htaccess не содержит RewriteEngine On');
+  if (!htText.includes('ErrorDocument 404 /404.html')) failures.push('public/.htaccess не содержит ErrorDocument 404 /404.html');
 }
 
 const manifestPath = resolve(root, 'public/media/gallery/manifest.json');
@@ -48,8 +58,28 @@ if (existsSync(manifestPath)) {
 }
 
 const sitemap = readFileSync(resolve(root, 'public/sitemap.xml'), 'utf8');
-for (const route of ['about', 'treatment', 'procedures', 'doctors', 'stay', 'prepare', 'prices', 'official', 'news', 'contacts']) {
-  if (!sitemap.includes(`/${route}`)) failures.push(`Маршрут отсутствует в sitemap: /${route}`);
+const expectedRoutes = [
+  'https://star40.ru/',
+  'https://star40.ru/about',
+  'https://star40.ru/treatment',
+  'https://star40.ru/procedures',
+  'https://star40.ru/doctors',
+  'https://star40.ru/stay',
+  'https://star40.ru/prepare',
+  'https://star40.ru/prices',
+  'https://star40.ru/official',
+  'https://star40.ru/news',
+  'https://star40.ru/contacts',
+  'https://star40.ru/privacy',
+  'https://star40.ru/accessibility',
+  'https://star40.ru/quality',
+  'https://star40.ru/anti-corruption',
+];
+
+for (const url of expectedRoutes) {
+  if (!sitemap.includes(`<loc>${url}</loc>`)) {
+    failures.push(`Маршрут отсутствует в sitemap: ${url}`);
+  }
 }
 
 if (failures.length) {

@@ -421,13 +421,19 @@ h3,
   text-shadow: 0 8px 36px rgba(0, 0, 0, 0.42);
 }
 
-.page-hero h1,
-.not-found h1 {
+.page-hero h1 {
   margin-bottom: 20px;
   color: #ffffff;
   font-size: clamp(3rem, 5vw, 5.25rem);
   text-wrap: pretty;
   text-shadow: 0 8px 36px rgba(0, 0, 0, 0.42);
+}
+
+.not-found h1 {
+  margin-bottom: 20px;
+  color: var(--ink);
+  font-size: clamp(3rem, 5vw, 5.25rem);
+  text-wrap: pretty;
 }
 
 .about-title-line {
@@ -653,6 +659,13 @@ h3,
   transform: translateY(0);
 }
 
+@media (scripting: none) {
+  [data-animate] {
+    opacity: 1;
+    transform: none;
+  }
+}
+
 .section-intro {
   max-width: 720px;
 }
@@ -706,7 +719,8 @@ h3,
   margin-top: 30px;
 }
 
-.task-link-grid button {
+.task-link-grid button,
+.task-link-grid a {
   display: grid;
   gap: 10px;
   min-height: 190px;
@@ -726,7 +740,9 @@ h3,
 }
 
 .task-link-grid button:hover,
-.task-link-grid button:focus-visible {
+.task-link-grid button:focus-visible,
+.task-link-grid a:hover,
+.task-link-grid a:focus-visible {
   border-color: rgba(15, 109, 88, 0.38);
   background:
     linear-gradient(135deg, #ffffff, #eef6f1),
@@ -2032,7 +2048,10 @@ h3,
 }
 
 .contact-action-list button,
-.contact-link-grid button {
+.contact-link-grid button,
+.contact-link-grid a {
+  display: flex;
+  align-items: center;
   min-height: 48px;
   padding: 12px 14px;
   border: 1px solid rgba(15, 109, 88, 0.18);
@@ -2051,7 +2070,9 @@ h3,
 .contact-action-list button:hover,
 .contact-action-list button:focus-visible,
 .contact-link-grid button:hover,
-.contact-link-grid button:focus-visible {
+.contact-link-grid button:focus-visible,
+.contact-link-grid a:hover,
+.contact-link-grid a:focus-visible {
   border-color: rgba(15, 109, 88, 0.42);
   background: #eef6f1;
   box-shadow: 0 12px 24px rgba(20, 48, 43, 0.08);
@@ -3012,7 +3033,8 @@ body.gallery-open {
   margin-top: 30px;
 }
 
-.legal-links button {
+.legal-links button,
+.legal-links a {
   display: grid;
   gap: 8px;
   padding: 22px;
@@ -3027,19 +3049,23 @@ body.gallery-open {
     box-shadow 160ms ease;
 }
 
-.legal-links button strong {
+.legal-links button strong,
+.legal-links a strong {
   color: var(--ink);
   font-size: 1.12rem;
 }
 
-.legal-links button span {
+.legal-links button span,
+.legal-links a span {
   color: var(--muted);
   font-size: 0.95rem;
   line-height: 1.5;
 }
 
 .legal-links button:hover,
-.legal-links button:focus-visible {
+.legal-links button:focus-visible,
+.legal-links a:hover,
+.legal-links a:focus-visible {
   border-color: rgba(15, 109, 88, 0.45);
   box-shadow: 0 18px 38px rgba(20, 48, 43, 0.1);
   transform: translateY(-2px);
