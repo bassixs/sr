@@ -1,10 +1,12 @@
 # Отключаем автоматический 301-редирект Apache с /route на /route/ при наличии каталога <route>/
+<IfModule mod_dir.c>
 DirectorySlash Off
+</IfModule>
 RewriteEngine On
 
 # 1. Канонизация хоста: www.star40.ru -> https://star40.ru (301)
 # HTTPS на Reg.ru терминируется на уровне фронтенд-прокси nginx.
-RewriteCond %{HTTP_HOST} ^www\.star40\.ru$ [NC,OR]
+RewriteCond %{HTTP_HOST} ^www\.star40\.ru(:\d+)?$ [NC,OR]
 RewriteCond %{HTTP:X-Forwarded-Proto} =http [NC]
 RewriteRule ^(.*)$ https://star40.ru/$1 [R=301,L]
 

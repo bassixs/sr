@@ -29,6 +29,15 @@ for (const file of requiredFiles) {
   if (!existsSync(resolve(root, file))) failures.push(`Отсутствует обязательный файл: ${file}`);
 }
 
+const htaccessPath = resolve(root, 'public/.htaccess');
+if (existsSync(htaccessPath)) {
+  const htBytes = readFileSync(htaccessPath);
+  const htText = htBytes.toString('utf8');
+  if (htBytes.includes(13)) failures.push('public/.htaccess содержит недопустимые переводы строк CRLF (\\r)');
+  if (!htText.includes('RewriteEngine On')) failures.push('public/.htaccess не содержит RewriteEngine On');
+  if (!htText.includes('ErrorDocument 404 /404.html')) failures.push('public/.htaccess не содержит ErrorDocument 404 /404.html');
+}
+
 const manifestPath = resolve(root, 'public/media/gallery/manifest.json');
 if (existsSync(manifestPath)) {
   const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));

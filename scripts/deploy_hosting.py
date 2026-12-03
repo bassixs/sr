@@ -17,6 +17,7 @@ import ssl
 import sys
 import tarfile
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
@@ -166,6 +167,7 @@ class Deployer:
         self._backup = None
         self._plan = {}
         self._planned_dirs = set()
+        self._restoring_target = None
         self._cleaning = False
 
     def request(self, func, **params):
@@ -306,8 +308,13 @@ class Deployer:
                 old_hash = self._backup['files'].get(target[len(SITE) + 1:])
                 existing = self.listing(destination).get(params['elid'])
                 require(existing is None or existing in REGULAR_TYPES, 'Live target is a directory or link')
-                require((existing is None and old_hash is None) or
-                        (existing is not None and digest(self.download(destination, params['elid'])) == old_hash),
+                actual_live_hash = digest(self.download(destination, params['elid'])) if existing is not None else None
+                restoring = (
+                    self._restoring_target is not None
+                    and self._restoring_target == (target, actual_live_hash, self._plan[target]['sha256'])
+                )
+                require(restoring or (existing is None and old_hash is None) or
+                        (existing is not None and actual_live_hash == old_hash),
                         'Live target changed since backup')
         elif func == 'file.pack':
             require(parent == self._backup_directory and BACKUP_PATTERN.fullmatch(parent)
@@ -468,15 +475,15 @@ class Deployer:
         prepared = []
         for path in paths:
             target = remote_path(SITE + '/' + path)
-            parts = pathlib.PurePosixPath(path).parts
-            require(parts and not any(part.startswith('.') for part in parts),
-                    'Source, secret or unsupported file refused')
-            local = (dist / path).resolve()
+            raw_local = dist / path
+            require(not raw_local.is_symlink(), 'Symlink source file refused')
+            local = raw_local.resolve()
             require(local.is_relative_to(dist) and local.is_file(), 'File must come from dist')
-            require(local.suffix.lower() in ALLOWED_EXTENSIONS,
-                    'Source, secret or unsupported file refused')
+            require(is_allowed_dist_path(path, local), 'Source, secret or unsupported file refused')
             name = filename(local.name)
             content = local.read_bytes()
+            if path == '.htaccess':
+                validate_htaccess_bytes(content)
             self._plan[target] = {'staged': name, 'sha256': digest(content)}
             parent_posix = pathlib.PurePosixPath(target).parent
             while str(parent_posix) != SITE:
@@ -484,18 +491,29 @@ class Deployer:
                 parent_posix = parent_posix.parent
             prepared.append((path, target, name, content))
 
-        # Upload non-HTML assets first, then nested HTML routes, and root index.html strictly last.
-        ordered = sorted(
-            prepared,
-            key=lambda item: (0 if not item[0].endswith('.html') else (2 if item[0] == 'index.html' else 1), item[0]),
-        )
-        for path, target, name, content in ordered:
+        # Strict 4-phase order: non-HTML assets -> nested/404 HTML -> root index.html -> root .htaccess.
+        def _phase_key(item):
+            rel = item[0]
+            if rel == '.htaccess':
+                return (3, rel)
+            if rel == 'index.html':
+                return (2, rel)
+            if rel.endswith('.html'):
+                return (1, rel)
+            return (0, rel)
+
+        for path, target, name, content in sorted(prepared, key=_phase_key):
             parent_dir = str(pathlib.PurePosixPath(target).parent)
             self._ensure_planned_dir(parent_dir)
             if path.endswith('.html'):
                 for resource in re.findall(r'(?:src|href)="(/assets/[^"?#]+)"', content.decode('utf-8')):
                     expected = (dist / resource[1:]).read_bytes()
                     require(public_download(resource) == expected, 'HTML resource not yet available')
+            previous_htaccess = None
+            if path == '.htaccess':
+                previous_htaccess = self.download(SITE, '.htaccess')
+                require(digest(previous_htaccess) == self._backup['files'].get('.htaccess'),
+                        'Live .htaccess changed since backup')
             # Upload and move one file at a time so same-name files across directories (e.g. */index.html)
             # never collide in the flat non-recursive staging root.
             self._upload(name, content)
@@ -508,8 +526,37 @@ class Deployer:
             del self._owned_files[name]
             require(_poll_until(lambda: self.download(parent_dir, name) == content),
                     'Live binary verification failed')
-            require(_poll_until(lambda: verify_public_bytes(path, content)),
-                    'Public binary verification failed')
+            if path == '.htaccess':
+                index_local = dist / 'index.html'
+                expected_index = index_local.read_bytes() if index_local.is_file() else None
+
+                def _site_healthy_after_htaccess():
+                    try:
+                        if expected_index is not None:
+                            return verify_public_bytes('index.html', expected_index)
+                        return bool(public_download('/'))
+                    except Exception:
+                        return False
+
+                if not _poll_until(_site_healthy_after_htaccess):
+                    prev_hash = digest(previous_htaccess)
+                    self._plan[target] = {'staged': name, 'sha256': prev_hash}
+                    self._restoring_target = (target, digest(content), prev_hash)
+                    try:
+                        self._upload(name, previous_htaccess)
+                        self._mutate('file.copyto', {'plid': self._stage, 'elid': name,
+                                                    'dirlist': parent_dir.encode().hex(),
+                                                    'choose_method': 'move', 'choose_folder': 'existing_folder',
+                                                    'task_files': 'overwrite', 'goto': 'off'})
+                        if _poll_until(lambda: name not in self.listing(self._stage)):
+                            self._owned_files.pop(name, None)
+                        _poll_until(lambda: self.download(parent_dir, name) == previous_htaccess)
+                    finally:
+                        self._restoring_target = None
+                    raise SafetyError('Live HTTPS check failed after .htaccess update; previous .htaccess restored')
+            else:
+                require(_poll_until(lambda: verify_public_bytes(path, content)),
+                        'Public binary verification failed')
 
     def cleanup(self):
         self._stage_identity()
@@ -540,6 +587,28 @@ def public_download(path):
         return response.read()
 
 
+def validate_htaccess_bytes(content):
+    """Ensure root .htaccess is non-empty UTF-8 LF text with RewriteEngine On."""
+    require(isinstance(content, (bytes, bytearray)) and 0 < len(content) <= 65536, 'Invalid .htaccess size')
+    require(b'\x00' not in content and b'\r' not in content, '.htaccess must use LF line endings only')
+    try:
+        text = bytes(content).decode('utf-8')
+    except UnicodeDecodeError:
+        raise SafetyError('.htaccess must be valid UTF-8') from None
+    require('RewriteEngine On' in text, '.htaccess must contain RewriteEngine On')
+    return bytes(content)
+
+
+def is_allowed_dist_path(rel, local):
+    """Allow exact root .htaccess (checked separately) or non-dot paths with whitelisted extensions."""
+    if local.is_symlink():
+        return False
+    if rel == '.htaccess':
+        return local.is_file()
+    parts = pathlib.PurePosixPath(rel).parts
+    return bool(parts) and not any(part.startswith('.') for part in parts) and local.suffix.lower() in ALLOWED_EXTENSIONS
+
+
 def public_candidate_urls(rel):
     """Return allowed read-only HTTPS candidate URLs for verifying a published dist file."""
     if rel == 'index.html':
@@ -563,6 +632,38 @@ def verify_public_bytes(rel, expected):
     return False
 
 
+def _probe_http_status(url):
+    """Perform a single HTTPS GET without following redirects and return (status, location)."""
+    class CaptureRedirect(urllib.request.HTTPRedirectHandler):
+        def redirect_request(self, req, fp, code, msg, headers, newurl):
+            return None
+
+    opener = urllib.request.build_opener(
+        urllib.request.HTTPSHandler(context=ssl.create_default_context()), CaptureRedirect())
+    try:
+        with opener.open(url, timeout=30) as response:
+            return response.status, response.headers.get('Location', '')
+    except urllib.error.HTTPError as error:
+        return error.code, error.headers.get('Location', '')
+
+
+def live_htaccess_rules_active():
+    """Verify live canonical 301 redirects and real HTTP 404 from public/.htaccess."""
+    checks = [
+        ('https://www.star40.ru/', 301, 'https://star40.ru/'),
+        ('https://star40.ru/index.html', 301, 'https://star40.ru/'),
+        ('https://star40.ru/about/', 301, 'https://star40.ru/about'),
+        ('https://star40.ru/__star40_404_probe__', 404, None),
+    ]
+    for url, expected_status, expected_location in checks:
+        status, location = _probe_http_status(url)
+        if status != expected_status:
+            return False
+        if expected_location is not None and location != expected_location:
+            return False
+    return True
+
+
 def plan_auto_diff(dist, backup_files):
     """Select only new or changed allowed dist files compared to the verified server backup."""
     dist_path = pathlib.Path(dist).resolve()
@@ -571,16 +672,18 @@ def plan_auto_diff(dist, backup_files):
     for local in sorted((p for p in dist_path.rglob('*') if p.is_file()),
                         key=lambda p: p.relative_to(dist_path).as_posix()):
         rel = local.relative_to(dist_path).as_posix()
-        parts = pathlib.PurePosixPath(rel).parts
-        if any(part.startswith('.') for part in parts) or local.suffix.lower() not in ALLOWED_EXTENSIONS:
+        if not is_allowed_dist_path(rel, local):
             continue
-        if backup_files.get(rel) != digest(local.read_bytes()):
+        content = local.read_bytes()
+        if rel == '.htaccess':
+            validate_htaccess_bytes(content)
+        if backup_files.get(rel) != digest(content):
             targets.append(rel)
     return targets
 
 
 def live_site_matches(dist):
-    """Check via read-only public HTTPS whether HTML routes, entry assets, SEO files and docs match dist."""
+    """Check via read-only public HTTPS whether HTML routes, entry assets, SEO files, .htaccess rules and docs match dist."""
     dist_path = pathlib.Path(dist).resolve()
     index_path = dist_path / 'index.html'
     if not index_path.is_file():
@@ -610,6 +713,8 @@ def live_site_matches(dist):
             local = dist_path / rel
             if not local.is_file() or not verify_public_bytes(rel, local.read_bytes()):
                 return False
+        if (dist_path / '.htaccess').is_file() and not live_htaccess_rules_active():
+            return False
         return True
     except Exception:
         return False

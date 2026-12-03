@@ -400,14 +400,24 @@ class DeploySafetyTests(unittest.TestCase):
 
     def test_plan_auto_diff_selects_only_new_and_changed_allowed_files(self):
         dist = self.prepare_dist()
-        (dist / '.htaccess').write_bytes(b'rules')
+        (dist / '.htaccess').write_bytes(b'RewriteEngine On\n')
+        (dist / '.env').write_bytes(b'SECRET=1')
+        (dist / 'sub').mkdir()
+        (dist / 'sub/.htaccess').write_bytes(b'RewriteEngine On\n')
         (dist / 'manifest.json').write_bytes(b'{}')
         (dist / 'docs').mkdir()
         (dist / 'docs/new.pdf').write_bytes(b'%PDF-1.7\n')
         backup_files = {
+            '.htaccess': digest(b'old rules'),
             'assets/style.css': digest(b'old CSS'),
             'assets/new.js': digest(b'older JS'),
         }
+        self.assertEqual(
+            plan_auto_diff(dist, backup_files),
+            ['.htaccess', 'assets/new.js', 'docs/new.pdf', 'index.html'],
+        )
+        # Matching .htaccess is omitted from diff.
+        backup_files['.htaccess'] = digest(b'RewriteEngine On\n')
         self.assertEqual(
             plan_auto_diff(dist, backup_files),
             ['assets/new.js', 'docs/new.pdf', 'index.html'],
@@ -556,9 +566,88 @@ class DeploySafetyTests(unittest.TestCase):
             live['/about'] = b'<h1>Stale About</h1>'
             self.assertFalse(live_site_matches(dist))
 
+        # live_site_matches requires active redirect and 404 rules when dist/.htaccess exists.
+        live['/about'] = (dist / 'about/index.html').read_bytes()
+        (dist / '.htaccess').write_bytes(b'RewriteEngine On\n')
+        with patch('deploy_hosting.public_download', side_effect=fake_public), \
+                patch('deploy_hosting.live_htaccess_rules_active', return_value=False):
+            self.assertFalse(live_site_matches(dist))
+        with patch('deploy_hosting.public_download', side_effect=fake_public), \
+                patch('deploy_hosting.live_htaccess_rules_active', return_value=True):
+            self.assertTrue(live_site_matches(dist))
+
         # Unexpected redirect on non-index assets still fails verification.
         with patch('deploy_hosting.public_download', side_effect=SafetyError('HTTP redirect refused')):
             self.assertFalse(live_site_matches(dist))
+
+    def test_publish_orders_assets_inner_html_index_then_htaccess_last(self):
+        self.stage()
+        self.deployer.probe()
+        self.deployer.backup()
+        dist = self.prepare_dist()
+        (dist / 'about').mkdir()
+        (dist / 'about/index.html').write_bytes(b'<h1>About</h1><script src="/assets/new.js"></script>')
+        (dist / '.htaccess').write_bytes(b'DirectorySlash Off\nRewriteEngine On\n')
+        targets = plan_auto_diff(dist, self.deployer._backup['files'])
+
+        def fake_public(path):
+            if path in ('/index.html', '/about/index.html'):
+                raise SafetyError('HTTP redirect refused')
+            if path == '/':
+                return self.backend.files[SITE + '/index.html']
+            if path == '/about':
+                return self.backend.files[SITE + '/about/index.html']
+            return self.backend.files[SITE + path]
+
+        with patch('deploy_hosting.public_download', side_effect=fake_public):
+            self.deployer.publish(dist, targets)
+
+        moved_targets = [
+            bytes.fromhex(p['dirlist']).decode() + '/' + p['elid']
+            for _, p in self.backend.live_writes()
+        ]
+        self.assertEqual(moved_targets[0], SITE + '/assets/new.js')
+        self.assertEqual(moved_targets[1], SITE + '/about/index.html')
+        self.assertEqual(moved_targets[2], SITE + '/index.html')
+        self.assertEqual(moved_targets[3], SITE + '/.htaccess')
+        self.assertEqual(self.backend.files[SITE + '/.htaccess'], (dist / '.htaccess').read_bytes())
+        self.deployer.cleanup()
+
+    def test_htaccess_crlf_empty_invalid_or_nested_refused(self):
+        self.stage()
+        self.deployer.backup()
+        dist = self.prepare_dist()
+        (dist / 'about').mkdir()
+        (dist / 'about/.htaccess').write_bytes(b'RewriteEngine On\n')
+        self.assert_no_new_changes(lambda: self.deployer.publish(dist, ['about/.htaccess']))
+        for bad in (b'', b'RewriteEngine On\r\n', b'Deny from all\n', b'\xff\xfe'):
+            with self.subTest(bad=bad):
+                (dist / '.htaccess').write_bytes(bad)
+                self.assert_no_new_changes(lambda: self.deployer.publish(dist, ['.htaccess']))
+
+    def test_failed_live_check_after_htaccess_automatically_restores_previous_htaccess(self):
+        self.stage()
+        self.deployer.probe()
+        self.deployer.backup()
+        original_htaccess = self.backend.files[SITE + '/.htaccess']
+        dist = self.prepare_dist()
+        (dist / '.htaccess').write_bytes(b'RewriteEngine On\nBadRule\n')
+        targets = plan_auto_diff(dist, self.deployer._backup['files'])
+
+        def broken_after_htaccess(path):
+            if self.backend.files[SITE + '/.htaccess'] != original_htaccess:
+                raise SafetyError('Simulated 500 after .htaccess')
+            if path == '/index.html':
+                return self.backend.files[SITE + '/index.html']
+            return self.backend.files[SITE + path]
+
+        with patch('deploy_hosting.public_download', side_effect=broken_after_htaccess), \
+                patch('deploy_hosting.time.sleep'):
+            with self.assertRaises(SafetyError) as ctx:
+                self.deployer.publish(dist, targets)
+        self.assertIn('previous .htaccess restored', str(ctx.exception))
+        self.assertEqual(self.backend.files[SITE + '/.htaccess'], original_htaccess)
+        self.deployer.cleanup()
 
 
 if __name__ == '__main__':

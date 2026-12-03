@@ -81,7 +81,13 @@ python -B -m unittest discover -s scripts -p 'test_deploy_hosting.py' -v
 python scripts/deploy_hosting.py --help
 ```
 
-Ожидаемый результат: все 34 теста `DeploySafetyTests` проходят со статусом `OK`, а `--help` завершается с кодом `0` без сетевых вызовов.
+Ожидаемый результат: все 37 тестов `DeploySafetyTests` проходят со статусом `OK`, а `--help` завершается с кодом `0` без сетевых вызовов.
+
+После публикации или против локального симулятора `.htaccess` выполняется:
+
+```powershell
+python scripts/verify-live-seo.py --dist dist --base-url https://star40.ru
+```
 
 ## 5. Локальная браузерная проверка (для UI/маршрутных задач)
 
