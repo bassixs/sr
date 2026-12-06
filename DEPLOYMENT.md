@@ -52,6 +52,31 @@ CONNECT_HOSTING_PANEL.cmd позволяет проверить чтение ч�
 
 Проверено 20 сентября 2026: загрузка, чтение, переименование, перемещение с заменой, архивирование, удаление собственных тестов. Это история параметров API; следующие выпуски выполнять только через защищённый инструмент выше. Временные сессии и секреты не входят в Git.
 
+## Выпуск SEO-оптимизации и SSG 3 декабря 2026
+
+Автоматический выпуск ветки `feature/star-seo-01` после интеграции в `main` (merge-коммит `a0c66ea739b7e1cc58dc786bedab99598c79c6a3`) через GitHub Actions (`CI/CD star40.ru`, запуск [`47183103406`](https://github.com/bassixs/sr/actions/runs/47183103406), задачи `check` `144527491547` и `deploy` `144527713924`) с помощью `scripts/deploy_hosting.py --publish --ci-env --auto-diff --skip-if-live-matches`.
+
+Проверенная резервная копия (создана на сервере до создания подкаталогов и до первой записи рабочих файлов; все 349 файлов сверены с архивом):
+
+- сервер: `/var/www/u3596090/data/star40-backup-0e4962096ed70d153e860e2bb29e3d71/before-release.tgz`;
+- в файловом API: `/star40-backup-0e4962096ed70d153e860e2bb29e3d71/before-release.tgz`;
+- SHA-256 архива: `bf18b934140ca942590f22e28fc87fd8a767088ccf780297bba03172dc3683df`, `349` файлов;
+- SHA-256 прежнего `index.html`: `f4498d4d8bcd41a9b755bb15f2f9308c4572c6bb0a8a4a15f21f48b19b27fac3`;
+- SHA-256 прежнего серверного `.htaccess`: `9d2f1177a618204238d394b207f2aded433595666cee995694cfad8c14892cee`.
+
+Опубликованные файлы (21 файл) и их подтверждённые SHA-256 на `https://star40.ru` в строгом 4-фазном порядке:
+
+- **Фаза 0 (не-HTML ресурсы и SEO-файлы):** `assets/index-DhamsT5z.css` (`51 555` Б, `7a57a98f87e8d68d388195a53b7592cf72fef0b724ff5267d348e4fc2fb6b34d`), `assets/index-CqR5MBXX.js` (`375 341` Б, `2439866a2ba2cacf07d3544424897476759875224b666d4c6eaab7e1417bc42e`), `robots.txt` (`235` Б, `528a3b77402c9b036460470131a3f2b2cc9b5c94d5a44673b451ecbd3e80cf1b`), `sitemap.xml` (`2 135` Б, `bc6555158ec4f762c00ad42307610bdac50d51063a0495fad3fe542a1b6a6248`);
+- **Фаза 1 (SSG-HTML в 14 подкаталогах и `404.html`):** `404.html` (`10 481` Б, `9d80667968138cac82211761328fe3a6cad330ca269d46e2f448736e3e501ae3`), `about/index.html` (`16 759` Б, `5e8efcb5f2ff15498cb77cba6b5fd147381c61616afbca2012e170253504400e`), `accessibility/index.html` (`14 542` Б, `0383460614d14851fb7caf763c80930f99a5c5e068967453e8a83c5c38325f80`), `anti-corruption/index.html` (`13 803` Б, `94e5cc359860cbef473842ea61afc6bd2a3b0ab99f4d070d0ef0ee7347cbedef`), `contacts/index.html` (`18 574` Б, `6afb55cead1ad439b4e5084e7d0ab619db62f78c57cd6cdd27f4938e56f7698b`), `doctors/index.html` (`27 160` Б, `41d0672c1f47bc998ee1a7b787ab3807c562e8582de31daa7b4e03d879acec4e`), `news/index.html` (`13 512` Б, `67da22dfb2b1a5e3a7f42d7ffd0cfb0ff8a28c8bd1a690ae3540d7d8092bc74e`), `official/index.html` (`38 470` Б, `549a4a10922898646641c7d8741823d473479afb9893e1f13e0fe6e7c77ed0ec`), `prepare/index.html` (`26 303` Б, `7f32a991434d19508b800cf357f8cfb146d592c02073ffbeff84f82288bde2a1`), `prices/index.html` (`37 176` Б, `92cd2a1818aaad3c037f7f5d4936f6aa2ba93beb352caa393fcbb5351d6f9207`), `privacy/index.html` (`15 664` Б, `4bc2434c05ad5f84054dabaf5a45b13a45c4aca2ec7173532371345432f1b78c`), `procedures/index.html` (`28 661` Б, `37e364bfa8d53d32386640afd4625b5a26a51f5ca9254205cd2f4c611f495402`), `quality/index.html` (`14 101` Б, `f534e15653dae735c954fb3f67b7345a506215224a4f07239e2a357b68f417de`), `stay/index.html` (`27 805` Б, `44f5d6cb2a4a22038ae3b48c818c0f29ef8d387a8f54216dbd455c15a5551b9f`), `treatment/index.html` (`36 718` Б, `44987f424183885b576006d6cfa0caca14ed532880cf5aae1459de386a8208b9`);
+- **Фаза 2:** `index.html` (`21 982` Б, `b2b773b33bf819deaace60426dee9a939d8cee4479554bba5fb304b3229208c5`);
+- **Фаза 3 (строго последним, с LF-валидацией и автооткатом при сбое HTTPS `/`):** `.htaccess` (`1 861` Б, `5967ca69d0f52947eb0206f7525fd09b2d34216bf2109304fe121464f332f4cd`).
+
+Staging `/star40-stage-d47b5a24ab14b810ac6a90243ad8b644` очищен после проверки владения. В CI и независимо локально по артефакту `site-dist` выполнена проверка `python scripts/verify-live-seo.py --dist <dist> --base-url https://star40.ru` (`NoRedirect`): все 15 маршрутов (`200`, точный SHA-256, raw HTML без JS, уникальные `title`/`description`/`canonical`, `Schema.org`), 7 `301`-редиректов без автоследования (`http://`, `www`, `/index.html`, `/prices/index.html`, `/prices/`, `/about/`), реальный HTTP `404` + `noindex`, защита `/.htaccess` (`403`), `robots.txt`, `sitemap.xml` и 3 PDF (`200`, `application/pdf`). Дополнительно выполнены пострелизная проверка headless Chrome CDP (`15/15` маршрутов без JS и с JS-гидратацией, `0` ошибок консоли/сети, контраст `404`, `.accessible-mode` после reload) и визуально-интерактивный браузерный контроль (`1440×900`, `390×844`, `320×740`, навигация `<a href>`, Back/Forward, галерея, PDF, `.accessible-mode`, `404`).
+
+Конкретный откат этого выпуска:
+- штатный в CI/CD: выполнить `git revert -m 1 a0c66ea739b7e1cc58dc786bedab99598c79c6a3` в `main` и `git push origin main` — `CI/CD star40.ru` соберёт прежний SPA-вариант, зафиксирует изменение `public/.htaccess` и опубликует прежние `.htaccess` и HTML с новым проверенным бэкапом;
+- или вручную из серверной копии `/var/www/u3596090/data/star40-backup-0e4962096ed70d153e860e2bb29e3d71/before-release.tgz`: сверить `archiveSha256`, распаковать `star40.ru/` вне Git и публичного корня, убедиться в SHA-256 прежнего `index.html` (`f4498d4d8bcd41a9b755bb15f2f9308c4572c6bb0a8a4a15f21f48b19b27fac3`) и `.htaccess` (`9d2f1177a618204238d394b207f2aded433595666cee995694cfad8c14892cee`) и запустить `python scripts/deploy_hosting.py --publish --dist <распакованная star40.ru> --file 404.html --file robots.txt --file sitemap.xml --file index.html --file .htaccess --state-dir <новый каталог вне Git>` (затем согласовать `main` через `git revert -m 1`).
+
 ## Выпуск графика заездов на 2027 год 30 ноября 2026
 
 Первая автоматическая публикация через GitHub Actions (`CI/CD star40.ru`, запуск [`46397859568`](https://github.com/bassixs/sr/actions/runs/46397859568), коммит `45a47fcf4f7f268dea9552af20637ec9ff718e78`) с помощью `scripts/deploy_hosting.py --publish --ci-env --auto-diff --skip-if-live-matches`.
